@@ -10,7 +10,7 @@ deskExperience: "on"
 image:
   # Auto-bumped to the latest release by semantic-release on each release
   # (see .releaserc.json). Immutable semver tag → no pull policy override needed.
-  tag: "1.27.0"
+  tag: "1.28.0"
 
 httpRoute:
   hostname: petzko.home.local

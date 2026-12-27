@@ -1,3 +1,10 @@
+# [1.28.0](https://github.com/petzkod5/petzko.sh/compare/v1.27.0...v1.28.0) (2026-12-27)
+
+
+### Features
+
+* add the poster, homelab, belt rack and carboy to the room ([#72](https://github.com/petzkod5/petzko.sh/issues/72)) ([d184946](https://github.com/petzkod5/petzko.sh/commit/d18494644f797f89ff19208be1e53729cde39de0)), closes [#54](https://github.com/petzkod5/petzko.sh/issues/54)
+
 # [1.27.0](https://github.com/petzkod5/petzko.sh/compare/v1.26.0...v1.27.0) (2026-12-27)
 
 
