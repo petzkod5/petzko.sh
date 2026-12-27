@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Page } from '@playwright/test'
 import { expect, test } from './support/fixtures'
@@ -27,9 +27,13 @@ function recordFiles(page: Page) {
   return files
 }
 
+const assets = path.join(import.meta.dirname, '../src/room/assets')
+
+/** What the room is built from, which is what must be there. The assets can't tell what they lack. */
+const modules = readdirSync(path.join(import.meta.dirname, '../../room/modules'))
+
 /** The page loaded the whole room: `profile`'s version of everything but the shared models and poster. */
 async function expectFilesOf(profile: 'desktop' | 'phone', page: Page, files: string[]) {
-  const assets = path.join(import.meta.dirname, '../src/room/assets')
   const loaded = await Promise.all(
     files.map(async (file) => {
       const [, name, extension] = /([^/]+)-[\w-]{8}\.(glb|ktx2|avif)$/.exec(file) ?? []
@@ -42,7 +46,19 @@ async function expectFilesOf(profile: 'desktop' | 'phone', page: Page, files: st
     }),
   )
   expect(loaded.flat().sort()).toEqual([...readdirSync(path.join(assets, 'desktop')), 'poster.avif'].sort())
+  expect(loaded.flat().filter((file) => file.endsWith('.glb')).sort()).toEqual(modules.map((name) => `${name}.glb`).sort())
 }
+
+test('the chair can roll and turn, and no module has lost its browser code', () => {
+  const chair = readFileSync(path.join(assets, 'desktop/chair.glb'))
+  const { nodes } = JSON.parse(chair.toString('utf8', 20, 20 + chair.readUInt32LE(12)))
+  expect(nodes.map(({ name }: { name: string }) => name)).toEqual(expect.arrayContaining(['chair', 'chair-seat']))
+
+  // Without these the room still opens, only looking wrong.
+  const parts = ['belts', 'carboy', 'chair', 'curtain', 'homelab', 'plants', 'poster', 'rug', 'shelves']
+  const missing = parts.filter((name) => !existsSync(path.join(import.meta.dirname, `../src/room/parts/${name}.tsx`)))
+  expect(missing).toEqual([])
+})
 
 const only3D = (files: string[]) => files.filter((file) => /\.(glb|ktx2|avif|wasm)$/.test(file))
 

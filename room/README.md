@@ -37,6 +37,7 @@ npm run shoot -- "at=0,0,1.5&to=1,1.9,1&fov=40"
 | `modules/<name>/sources.json` | The files it downloads and the textures made from them |
 | `blender/kit.py` | The shapes and materials that modules are made of |
 | `blender/curves.py` | Shapes for `kit.mesh` that are turned, bent or swept |
+| `blender/forms.py` | Curved shapes: sweeps, turned shapes, sheets. Also pivots and shading for things that move |
 | `blender/light.py` | The sky, the sun and the bakes |
 | `lib/` | Downloads, textures, compression |
 | `../frontend/src/room/scene.json` | Numbers Blender and the browser share: sun, sky, window, cameras. Also the look: exposure, haze, bloom, colours, screen glow |
@@ -45,6 +46,7 @@ npm run shoot -- "at=0,0,1.5&to=1,1.9,1&fov=40"
 | `../frontend/src/room/quality.ts` | What desktops and phones spend on all that |
 | `../frontend/src/room/parts/<name>.tsx` | Optional browser code for a module |
 | `../frontend/src/room/poster.avif` | The picture in the poster's frame |
+| `../frontend/src/room/extend.ts` | Helpers for parts that add to a material's shader |
 
 Every module is built each time, because each one shades and colours the others. Only the modules you name are baked and written. Each has its own files:
 

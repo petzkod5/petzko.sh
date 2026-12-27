@@ -1,0 +1,32 @@
+{
+  "sources": {
+    "Fabric030": {
+      "page": "https://ambientcg.com/a/Fabric030",
+      "license": "CC0 1.0",
+      "files": {
+        "Fabric030_2K-JPG.zip": {
+          "url": "https://ambientcg.com/get?file=Fabric030_2K-JPG.zip",
+          "sha256": "7fc77fde6203911713a2fa41fa54f41f400c2670f7f7a3f4d57567dfdbf733e8"
+        }
+      }
+    }
+  },
+  "textures": {
+    "upholstery": {
+      "size": 512,
+      "color": {
+        "from": "Fabric030/Fabric030_2K-JPG_Color.jpg",
+        "modulate": {
+          "brightness": 1.95,
+          "saturation": 0.6
+        }
+      },
+      "normal": {
+        "from": "Fabric030/Fabric030_2K-JPG_NormalGL.jpg"
+      },
+      "roughness": {
+        "from": "Fabric030/Fabric030_2K-JPG_Roughness.jpg"
+      }
+    }
+  }
+}
