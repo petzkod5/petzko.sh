@@ -107,7 +107,7 @@ Useful to know:
 
 - **Things that move** take `baked=False`. They are exported as separate objects under their own name, lit live, and leave no shadow in the lightmaps. Instead they shade the floor under them live, unless their mesh has `castShadow` off.
 - **Behaviour** goes in `parts/<name>.tsx`, a component that gets the loaded module. `curtain.tsx` replaces a material this way.
-- **Rendering is on demand.** Anything that animates has to call React Three Fiber's `invalidate`.
+- **Rendering is on demand.** Anything that animates has to call React Three Fiber's `invalidate`. The sun's shadows are only redrawn when something with `baked=False` moves.
 - **Things that the browser hides or recolours** go in a module of their own with `CHANGES = True`. They get a lightmap like anything else, but leave no shadow and no colour in those of other modules. `belts` does this.
 - **A picture that isn't a texture**: a material with `material['picture'] = 'file.avif'` shows that file from `../frontend/src/room`, as the poster does.
 - **What glows** should be brighter than `bloom.from` in `scene.json`, or it won't spread any light around it. White paint in the sun stays below that.

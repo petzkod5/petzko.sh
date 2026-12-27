@@ -36,8 +36,9 @@ def use_best_device():
 
 
 def paint_sky(towards_glow, width=1024, height=512):
-    """A golden-hour sky as an equirectangular image: pale and cool overhead, orange above a dark
-    skyline, brightest around the painted sun.
+    """A golden-hour sky as an equirectangular image: cool overhead, orange above treetops, brightest
+    around the painted sun. The cool part is what keeps white things white and shadows neutral. The
+    land is hazy and in the sun; its light comes in upwards, and warms the ceiling.
 
     That sun is not where the light on the desk comes from. From the standing view the real one
     couldn't both show in the window and reach the desk, so the window gets this one.
@@ -56,10 +57,10 @@ def paint_sky(towards_glow, width=1024, height=512):
     trees = sum(size * np.sin(often * azimuth + start) for size, often, start in (
         (1.3, 9, 0.4), (0.8, 23, 1), (0.35, 61, 2), (0.2, 140, 0)))
     land = 1 / (1 + np.exp(np.clip((up + 3.2 - trees) / 0.5, -50, 50)))
-    sky = layer((1 - high) * (1 - land), (0.91, 0.545, 0.273)) + layer(high * (1 - land), (0.477, 0.509, 0.568))
+    sky = layer((1 - high) * (1 - land), (0.818, 0.545, 0.295)) + layer(high * (1 - land), (0.864, 1.023, 1.273))
     disc = 1 / (1 + np.exp(np.clip((from_glow - 1.5) / 0.25, -50, 50)))
     glow = (np.exp(-from_glow / 5) + 0.22 * np.exp(-from_glow / 17)) * (1 - 0.55 * land) + 1.5 * disc * (1 - land)
-    return (sky + layer(land, (0.19, 0.109, 0.055)) + layer(glow, (13.6, 8.6, 3.4))).astype(np.float32)
+    return (sky + layer(land, (1.364, 0.795, 0.386)) + layer(glow, (11.8, 7.73, 3.27))).astype(np.float32)
 
 
 def block_sky(settings):

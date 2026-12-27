@@ -217,7 +217,7 @@ class Glow extends BloomEffect {
 
 /**
  * From light to picture, the way film does it: AgX, with its contrast and colour adjusted, then
- * separate tints for the shadows and the lights.
+ * separate tints for the shadows and the lights, and blacks that keep a little light.
  */
 const gradeShader = /* glsl */ `
 #include <tonemapping_pars_fragment>
@@ -234,6 +234,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
   float grey = dot(color, vec3(0.2126, 0.7152, 0.0722));
   color = mix(vec3(grey), color, ${float(grade.saturation)});
   color *= mix(${vec3(grade.shadows)}, ${vec3(grade.lights)}, smoothstep(0.05, 0.7, grey));
+  color += ${vec3(grade.lift)} * (1.0 - color);
   color = clamp(LINEAR_REC2020_TO_LINEAR_SRGB * pow(max(outset * color, 0.0), vec3(2.2)), 0.0, 1.0);
   // Grain, which also hides the steps in smooth walls.
   float grain = rand(uv + fract(time)) - 0.5;

@@ -324,7 +324,7 @@ void main() {
   vec3 ray = normalize(vRay);
   vec3 color = texture2D(map, equirectUv(ray)).rgb * tint;
   // The disc itself is far too bright for the picture of the sky.
-  color += vec3(130.0, 105.0, 66.0) * smoothstep(0.0165, 0.0125, length(ray - sun));
+  color += vec3(130.0, 105.0, 66.0) * exp(-30000.0 * dot(ray - sun, ray - sun));
   gl_FragColor = vec4(color, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
