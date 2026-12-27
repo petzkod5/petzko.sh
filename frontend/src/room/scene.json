@@ -26,6 +26,7 @@
   "grade": {
     "contrast": 1.85,
     "saturation": 1.03,
+    "deep": { "below": 0.45, "contrast": 1.2, "saturation": 0.3 },
     "shadows": [0.985, 1.004, 1.015],
     "lights": [1, 1, 0.96],
     "lift": [0.022, 0.025, 0.031],

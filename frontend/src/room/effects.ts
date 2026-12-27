@@ -217,7 +217,8 @@ class Glow extends BloomEffect {
 
 /**
  * From light to picture, the way film does it: AgX, with its contrast and colour adjusted, then
- * separate tints for the shadows and the lights, and blacks that keep a little light.
+ * separate tints for the shadows and the lights, and blacks that keep a little light. The deepest
+ * shades get less contrast and lose their colour, or warm wood in the shade would turn dark red.
  */
 const gradeShader = /* glsl */ `
 #include <tonemapping_pars_fragment>
@@ -230,9 +231,11 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
   vec3 color = inputColor.rgb * ${float(scene.exposure)} * (1.0 - ${float(grade.vignette)} * smoothstep(0.1, 0.7, length(off)));
   color = log2(max(inset * (LINEAR_SRGB_TO_LINEAR_REC2020 * color), 1e-10));
   color = agxDefaultContrastApprox(clamp((color + 12.47393) / 16.5, 0.0, 1.0));
-  color = pow(max(color, 0.0), vec3(${float(grade.contrast)}));
-  float grey = dot(color, vec3(0.2126, 0.7152, 0.0722));
-  color = mix(vec3(grey), color, ${float(grade.saturation)});
+  const vec3 luma = vec3(0.2126, 0.7152, 0.0722);
+  float deep = 1.0 - smoothstep(0.0, ${float(grade.deep.below)}, dot(color, luma));
+  color = pow(max(color, 0.0), vec3(mix(${float(grade.contrast)}, ${float(grade.deep.contrast)}, deep)));
+  float grey = dot(color, luma);
+  color = mix(vec3(grey), color, mix(${float(grade.saturation)}, ${float(grade.deep.saturation)}, deep));
   color *= mix(${vec3(grade.shadows)}, ${vec3(grade.lights)}, smoothstep(0.05, 0.7, grey));
   color += ${vec3(grade.lift)} * (1.0 - color);
   color = clamp(LINEAR_REC2020_TO_LINEAR_SRGB * pow(max(outset * color, 0.0), vec3(2.2)), 0.0, 1.0);
