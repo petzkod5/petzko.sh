@@ -43,13 +43,7 @@ export default function Chair({ module }: PartProps) {
 
 /** The second UV set holds how open each vertex is to the room; see occlude() in forms.py. */
 function occluded(material: MeshStandardMaterial) {
-  const cloth = !!material.map
-  return extend(material, cloth ? 'open cloth' : 'open', (shader) => {
-    if (cloth) {
-      shader.vertexShader = passOpen(shader.vertexShader)
-      shader.fragmentShader = dimByOpen(shader.fragmentShader)
-      return
-    }
+  return extend(material, 'open', (shader) => {
     shader.vertexShader = `varying vec3 vSpot;\n${swap(
       passOpen(shader.vertexShader),
       '#include <begin_vertex>',
