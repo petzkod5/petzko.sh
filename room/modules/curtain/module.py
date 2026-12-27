@@ -53,7 +53,7 @@ def make_sheer(material, through):
     clear, diffuse, translucent, scatter, cloth = (nodes.new(f'ShaderNode{kind}') for kind in (
         'BsdfTransparent', 'BsdfDiffuse', 'BsdfTranslucent', 'MixShader', 'MixShader'))
     diffuse.inputs['Color'].default_value = translucent.inputs['Color'].default_value = color
-    scatter.inputs[0].default_value = 0.6
+    scatter.inputs[0].default_value = 0.5
     cloth.inputs[0].default_value = 1 - through
     links.new(diffuse.outputs[0], scatter.inputs[1])
     links.new(translucent.outputs[0], scatter.inputs[2])

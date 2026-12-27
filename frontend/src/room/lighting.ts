@@ -1,4 +1,4 @@
-import { ShaderChunk, Vector3, type MeshStandardMaterial, type Texture } from 'three'
+import { DoubleSide, ShaderChunk, Vector3, Vector4, type MeshStandardMaterial, type Texture } from 'three'
 import scene from './scene.json'
 
 /** scene.json is written in Blender's axes, Z up; three.js is Y up. */
@@ -10,10 +10,42 @@ export function direction({ azimuth, elevation }: { azimuth: number; elevation: 
   return fromBlender([Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e)])
 }
 
+/** The layer of everything that can move, and so has no shadow in the lightmaps. */
+export const LOOSE = 1
+
 const float = (n: number) => n.toFixed(5)
 const vec3 = (v: Vector3) => `vec3(${v.toArray().map(float).join(', ')})`
 
-const { window: opening, room, probe } = scene
+const { window: opening, room, probe, screen, desk } = scene
+
+/** Where the sun's shadow map looks: along the middle of the beam that comes through the window. */
+export const beam = (() => {
+  const towards = direction(scene.sun)
+  const middle = ([low, high]: number[]) => (low + high) / 2
+  const right = new Vector3(0, 1, 0).cross(towards).normalize()
+  return {
+    towards,
+    right,
+    up: towards.clone().cross(right),
+    /** The middle of the window. */
+    from: fromBlender([room.max[0], middle(opening.y), middle(opening.z)]),
+    width: 2.1,
+    height: 1.5,
+    /** Metres into the room. The window itself is left out: throughWindow sees to its shadow. */
+    near: 0.3,
+    far: 4.6,
+  }
+})()
+
+/** What every material reads and only the room changes. */
+export const live = {
+  /** The light that the computer's glass gives off, linear. Black when it is off. */
+  screenGlow: { value: new Vector3() },
+  /** How much of the room's light reaches the floor under things that move; see contact.ts. */
+  contactMap: { value: null as Texture | null },
+  /** The middle (x, z) of the floor that map covers, and one over its width: 0 without a map. */
+  contactArea: { value: new Vector4() },
+}
 
 /**
  * GLSL: `float throughWindow(vec3 point, vec3 towards)`, how much of the light from a distant
@@ -28,7 +60,7 @@ float band(float x, float low, float high, float blur) {
 float throughWindow(vec3 point, vec3 towards) {
   if (towards.x <= 0.0) return 0.0;
   float distance = (${float(room.max[0] + 0.13)} - point.x) / towards.x;
-  float blur = 0.004 + 0.022 * max(distance, 0.0);
+  float blur = 0.004 + 0.013 * max(distance, 0.0);
   vec3 hit = point + towards * distance;
   float y = -hit.z, z = hit.y;
   float light = band(y, ${float(opening.y[0] + opening.frame)}, ${float(opening.y[1] - opening.frame)}, blur)
@@ -36,6 +68,91 @@ float throughWindow(vec3 point, vec3 towards) {
   ${opening.posts.map((post) => cross('y', post)).join('\n  ')}
   ${opening.bars.map((bar) => cross('z', bar)).join('\n  ')}
   return light;
+}
+`
+
+// Shadows blur with the distance to whatever casts them, by as much as the window's edges do. Each
+// sample is compared with the plane of the surface, or in sun this low flat things shade themselves.
+const SOFT_SHADOW = /* glsl */ `
+vec2 spread(int i, float count, float turn) {
+  float angle = turn + 2.4 * float(i);
+  return sqrt((float(i) + 0.5) / count) * vec2(cos(angle), sin(angle));
+}
+float softShadow(sampler2D map, vec3 at, vec3 normal) {
+  if (any(lessThan(at, vec3(0.0))) || any(greaterThan(at, vec3(1.0)))) return 1.0;
+  const vec3 size = vec3(${[beam.width, beam.height, beam.far - beam.near].map(float).join(', ')});
+  float facing = dot(normal, ${vec3(beam.towards)});
+  vec2 slope = vec2(dot(normal, ${vec3(beam.right)}), dot(normal, ${vec3(beam.up)})) * size.xy
+    / (size.z * (facing < 0.0 ? min(facing, -0.06) : max(facing, 0.06)));
+  float turn = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  // Within one pixel of the map, a slanted surface already differs by this much.
+  at.z -= 0.0005 + 0.75 * dot(abs(slope), 1.0 / vec2(textureSize(map, 0)));
+  float found = 0.0, depth = 0.0;
+  for (int i = 0; i < 8; i++) {
+    vec2 off = spread(i, 8.0, turn) * 0.06 / size.xy;
+    float hit = textureLod(map, at.xy + off, 0.0).r - dot(slope, off);
+    if (hit < at.z) { found += 1.0; depth += hit; }
+  }
+  if (found == 0.0) return 1.0;
+  vec2 blur = (0.004 + 0.013 * size.z * (at.z - depth / found)) / size.xy;
+  float light = 0.0;
+  for (int i = 0; i < 16; i++) {
+    vec2 off = spread(i, 16.0, turn) * blur;
+    light += step(at.z, textureLod(map, at.xy + off, 0.0).r - dot(slope, off));
+  }
+  return light / 16.0;
+}
+`
+
+// The computer's glass is a glowing panel: it lights surfaces, and shows in the shiny ones.
+const SCREEN_LIGHT = (() => {
+  const tilt = (screen.tilt * Math.PI) / 180
+  const facing = vec3(fromBlender([0, -Math.cos(tilt), Math.sin(tilt)]))
+  const up = vec3(fromBlender([0, Math.sin(tilt), Math.cos(tilt)]))
+  const at = vec3(fromBlender(screen.position))
+  const [w, h] = screen.size
+  const deskFront = vec3(fromBlender([screen.position[0], desk.y[0] + 0.12, desk.top]))
+  return /* glsl */ `
+uniform vec3 screenGlow;
+// How much of a panel's light lands on a surface.
+float fromPanel(vec3 point, vec3 normal, vec3 at, vec3 facing, float area) {
+  vec3 to = at - point;
+  float square = dot(to, to);
+  to /= sqrt(square);
+  return area * max(dot(normal, to), 0.0) * max(-dot(facing, to), 0.0) / (PI * square + area);
+}
+// The desk keeps the light from the floor below it.
+float pastDesk(vec3 point) {
+  float t = (${float(desk.top)} - point.y) / (${float(screen.position[2])} - point.y);
+  if (t <= 0.02 || t >= 1.0) return 1.0; // the desk itself is lit
+  vec3 hit = mix(point, ${at}, t);
+  float blur = 0.01 + 0.2 * t;
+  return 1.0 - band(hit.x, ${desk.x.map(float).join(', ')}, blur) * band(-hit.z, ${desk.y.map(float).join(', ')}, blur);
+}
+void addScreenLight(vec3 point, vec3 normal, vec3 ray, float roughness, inout vec3 irradiance, inout vec3 radiance) {
+  float open = pastDesk(point);
+  float light = open * fromPanel(point, normal, ${at}, ${facing}, ${float(w * h)});
+  // The wall behind only gets what the desk in front of the glass passes on.
+  light += ${float(screen.bounce)} * fromPanel(point, normal, ${deskFront}, vec3(0.0, 1.0, 0.0), 0.1);
+  irradiance += PI * screenGlow * light;
+  float along = dot(ray, ${facing});
+  float reach = dot(${at} - point, ${facing}) / along;
+  if (along >= 0.0 || reach <= 0.0) return;
+  vec3 hit = point + ray * reach - ${at};
+  float blur = 0.004 + reach * (0.02 + 1.3 * roughness * roughness);
+  radiance += screenGlow * open * band(hit.x, ${float(-w / 2)}, ${float(w / 2)}, blur)
+    * band(dot(hit, ${up}), ${float(-h / 2)}, ${float(h / 2)}, blur);
+}
+`
+})()
+
+const CONTACT = /* glsl */ `
+uniform sampler2D contactMap;
+uniform vec4 contactArea;
+float contact(vec3 point) {
+  if (contactArea.z == 0.0 || point.y > 0.05) return 1.0;
+  vec2 at = (point.xz - contactArea.xy) * contactArea.z + 0.5;
+  return any(greaterThan(abs(at - 0.5), vec2(0.5))) ? 1.0 : textureLod(contactMap, at, 0.0).r;
 }
 `
 
@@ -77,7 +194,10 @@ export function lightMaterial(material: MeshStandardMaterial, lightMap?: Texture
     material.lightMap = lightMap
     material.lightMapIntensity = Math.PI * range
   }
+  // three.js draws the far side of things into shadow maps, which loses whatever hangs on a wall.
+  material.shadowSide = DoubleSide
   material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, live)
     let vertex = shader.vertexShader
     vertex = patch(
       vertex,
@@ -86,11 +206,18 @@ export function lightMaterial(material: MeshStandardMaterial, lightMap?: Texture
     )
     vertex = patch(vertex, '#include <normal_pars_vertex>', centroid('normal_pars_vertex', 'vec3 vNormal'))
 
-    const sun = patch(
+    let sun = patch(
       ShaderChunk.lights_fragment_begin,
       'getDirectionalLightInfo( directionalLight, directLight );',
       `getDirectionalLightInfo( directionalLight, directLight );
-       directLight.color *= throughWindow(vRoomPosition, transformDirectionByInverseViewMatrix(directLight.direction, viewMatrix));`,
+       float sunlight = throughWindow(vRoomPosition, ${vec3(beam.towards)});
+       directLight.color *= sunlight;
+       directLight.visible = sunlight > 0.0;`,
+    )
+    sun = patch(
+      sun,
+      'getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] )',
+      'softShadow( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ].xyz, transformDirectionByInverseViewMatrix( nonPerturbedNormal, viewMatrix ) )',
     )
     const reflections = patch(
       ShaderChunk.envmap_physical_pars_fragment,
@@ -101,6 +228,7 @@ export function lightMaterial(material: MeshStandardMaterial, lightMap?: Texture
     if (lightMap) {
       // The lightmap already holds this light; three.js would add the panorama's on top.
       indirect = patch(indirect, 'iblIrradiance += getIBLIrradiance( geometryNormal );', '')
+      indirect = patch(indirect, 'irradiance += lightMapIrradiance;', 'irradiance += lightMapIrradiance * contact(vRoomPosition);')
       // The panorama can't see into corners, so use the lightmap to dim reflections there.
       indirect = patch(
         indirect,
@@ -109,10 +237,16 @@ export function lightMaterial(material: MeshStandardMaterial, lightMap?: Texture
          radiance += iblRadiance * mix(open, 1.0, 0.6 * smoothstep(0.35, 0.0, material.roughness));`,
       )
     }
+    indirect += /* glsl */ `
+      if (screenGlow.r + screenGlow.g + screenGlow.b > 0.0) addScreenLight(
+        vRoomPosition, transformDirectionByInverseViewMatrix(geometryNormal, viewMatrix),
+        transformDirectionByInverseViewMatrix(reflect(-geometryViewDir, geometryNormal), viewMatrix),
+        material.roughness, irradiance, radiance);`
 
     let fragment = shader.fragmentShader
     fragment = patch(fragment, '#include <envmap_physical_pars_fragment>', REFLECT + reflections)
     fragment = patch(fragment, '#include <lights_fragment_begin>', sun)
+    fragment = patch(fragment, 'void main() {', `${SOFT_SHADOW}${SCREEN_LIGHT}${CONTACT}void main() {`)
     fragment = patch(fragment, '#include <lights_fragment_maps>', indirect)
     fragment = patch(fragment, '#include <normal_pars_fragment>', centroid('normal_pars_fragment', 'vec3 vNormal'))
     if (lightMap) {
