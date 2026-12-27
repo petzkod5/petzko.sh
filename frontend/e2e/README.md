@@ -17,6 +17,7 @@ npx playwright show-report        # last run's report, with traces of failures
 | --- | --- |
 | `boot.spec.ts` | Splash to terminal, skipping, reduced motion |
 | `experience.spec.ts` | The desk experience switch: on, off, missing, invalid; the full-window terminal |
+| `room.spec.ts` | The 3D room preview: where it works, what it downloads, what happens when it can't |
 | `sections.spec.ts` | Every section, by shortcut, click and command; live data; the API being down |
 | `shortcuts.spec.ts` | The shortcuts listed in help, the command line, the shell |
 | `themes.spec.ts` | All four themes and how they are saved |
@@ -35,6 +36,7 @@ The app says what it is showing in one attribute, `data-experience` on `<html>`.
 | `splash` | The BIOS boot splash. Only with the switch off |
 | `assembling` | The terminal building itself in; it takes no input yet. Only with the switch off |
 | `terminal` | The terminal, taking input |
+| `preview` | The 3D room on its own, or black while it loads. Only at `/?preview=room` with the switch on |
 
 The states and the moves between them are defined in `src/state/useExperience.ts`.
 

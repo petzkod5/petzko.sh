@@ -17,3 +17,6 @@ npm-debug.log*
 # browser tests
 test-results/
 playwright-report/
+
+# quick room builds (see ../room/README.md)
+src/room/preview/

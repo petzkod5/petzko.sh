@@ -1,0 +1,89 @@
+# The room
+
+Scripts that build the 3D room for the desk experience: Blender makes the models and bakes their light, Node compresses the result, and the browser code in `../frontend/src/room` draws it.
+
+```sh
+cd room && npm ci
+export BLENDER=/path/to/blender     # Blender 4.5 LTS; the committed files came from 4.5.10
+npm run build                       # download, build, bake, compress: everything
+```
+
+Blender runs without a window and needs no add-ons; get it from [download.blender.org](https://download.blender.org/release/Blender4.5/). It uses the graphics card when it can (OptiX, CUDA, HIP, Metal, oneAPI) and the processor otherwise, which is much slower. Downloads and working files go to `room/.cache`, or to `ROOM_CACHE` if you set it. Several checkouts can share one `ROOM_CACHE` and build at the same time. Allow half a gigabyte. On a Radeon RX 6900 XT, everything takes six minutes and a preview of everything about one.
+
+To see the room in the site itself, turn on the desk experience switch ([how](../deploy/README.md#the-desk-experience-switch)) and open `/?preview=room`.
+
+The finished files land in `../frontend/src/room/assets` and are committed. Everything else is ignored by git.
+
+## Working on it
+
+```sh
+npm run preview -- desk             # only these modules, a rough bake
+npm run shoot                       # photograph the standing view, desktop and phone
+npm run shoot -- desk window        # named views
+npm run shoot -- "at=0,0,1.5&to=1,1.9,1&fov=40"
+```
+
+- A preview goes to `../frontend/src/room/preview`, which git ignores and the page below prefers over the committed files. Delete that folder to see the committed ones again.
+- To look around by hand, run `npm run dev` in `../frontend` and open `/room.html`. Its options are listed in `../frontend/src/room/dev.tsx`. It is never part of the build.
+- `npm run shoot` photographs that page with the installed Chrome and prints where the pictures are.
+- A preview is noisy and blotchy on thin parts. Judge shapes, colours and light from it, not fine detail.
+- Judge the look in the browser, never in a Blender render. Reflections and direct sun exist only in the browser.
+
+## How it fits together
+
+| Path | What it is |
+| --- | --- |
+| `modules/<name>/module.py` | One group of objects |
+| `modules/<name>/sources.json` | The files it downloads and the textures made from them |
+| `blender/kit.py` | The shapes and materials that modules are made of |
+| `blender/light.py` | The sky, the sun and the bakes |
+| `lib/` | Downloads, textures, compression |
+| `../frontend/src/room/scene.json` | Numbers Blender and the browser share: sun, sky, window, cameras |
+| `../frontend/src/room/parts/<name>.tsx` | Optional browser code for a module |
+
+Every module is built each time, because each one shades and colours the others. Only the modules you name are baked and written. Each has its own files:
+
+| File | Contents |
+| --- | --- |
+| `desktop/<module>.glb` | Models, compressed with meshopt |
+| `{desktop,phone}/<module>.light.avif` | Its lightmap |
+| `{desktop,phone}/<texture>-{color,normal,roughness}.ktx2` | Textures, shared by every module that uses them |
+| `{desktop,phone}/{probe,sky}.avif` | The room as seen in reflections, and the view outside. The pseudo-module `environment` |
+
+Lightmaps hold indirect light and shadow only. Direct sun is added live, so that it can fall on things that move. In Blender's axes, in metres, Z is up, +Y is the desk wall and +X is the window.
+
+## Adding a module
+
+1. Create `modules/<name>/module.py`:
+
+   ```python
+   """A stool."""
+   LIGHTMAP = 256  # pixels on a side at full quality
+
+
+   def build(kit, scene):
+       wood = kit.material('birch', color=(0.7, 0.5, 0.3), roughness=0.6)
+       kit.box('seat', (0.2, 0.3, 0.42), (0.5, 0.6, 0.45), wood, bevel=0.004)
+   ```
+
+   It needs no registration, in Blender or in the browser. `kit.py` documents the other shapes; `kit.mesh` takes any vertices and faces, so a module may build them any way it likes.
+
+2. For textures, add `sources.json` like the ones in the other modules. Leave `sha256` out at first: the build stops and prints every missing one. Name the source in [`../ASSETS.md`](../ASSETS.md), or the build refuses to run. Its rows are in alphabetical order; put yours in its place and not at the end, so that branches rarely collide.
+3. Run `npm run preview -- <name>` and `npm run shoot`.
+4. When it looks right, run `npm run build -- <name>`, then `git status --short ../frontend/src/room/assets`. It lists what to commit:
+   - `<name>.glb`, and `<name>.light.avif` for desktop and phone
+   - each texture that is new or that you changed, `<texture>-*.ktx2`, for desktop and phone. Textures shared with other modules stay the same, so they aren't listed. CI fails when a lightmap or a whole texture is missing, but one forgotten `-normal` or `-roughness` goes unnoticed.
+5. Don't commit the lightmaps of other modules, even if your object should shade them. Branches that are open at the same time would overwrite each other's; the final bake of everything puts all shadows in.
+
+Useful to know:
+
+- **Things that move** take `baked=False`. They are exported as separate objects under their own name, lit live, and leave no shadow in the lightmaps.
+- **Behaviour** goes in `parts/<name>.tsx`, a component that gets the loaded module. `curtain.tsx` replaces a material this way.
+- **Rendering is on demand.** Anything that animates has to call React Three Fiber's `invalidate`.
+- **Materials are shared by name.** Two modules may define the same material if every value matches.
+- **A hole or a black patch** usually means faces that point the wrong way.
+- **Dark lines or blotches** along an edge come from faces that continue behind other objects: what is hidden gets baked too, and bleeds into the visible part. End the face where it disappears. The bake also takes anything darker than a twentieth of the lightmap's median for hidden, and fills it in from its surroundings.
+- **Merge conflicts** in `assets/`: never merge these files by hand. Take either side, then rebuild the modules concerned.
+- **Rebuilds aren't byte-identical**, since bakes depend on the graphics card. Don't compare them by hash.
+
+An interactive Blender session, by hand or through an MCP server, is fine for trying things out. Nothing here needs one, and whatever comes of it has to end up in the scripts.

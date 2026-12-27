@@ -1,0 +1,34 @@
+{
+  "sources": {
+    "WoodFloor062": {
+      "page": "https://ambientcg.com/a/WoodFloor062",
+      "license": "CC0 1.0",
+      "files": {
+        "WoodFloor062_2K-JPG.zip": {
+          "url": "https://ambientcg.com/get?file=WoodFloor062_2K-JPG.zip",
+          "sha256": "522ef847dd4259f73af0e89a223c95552ad9b41d7d16f959df5f1441fb115414"
+        }
+      }
+    }
+  },
+  "textures": {
+    "butcher-block": {
+      "size": 2048,
+      "color": {
+        "from": "WoodFloor062/WoodFloor062_2K-JPG_Color.jpg",
+        "modulate": {
+          "brightness": 1.65,
+          "saturation": 0.92,
+          "hue": 11
+        }
+      },
+      "normal": {
+        "from": "WoodFloor062/WoodFloor062_2K-JPG_NormalGL.jpg"
+      },
+      "roughness": {
+        "from": "WoodFloor062/WoodFloor062_2K-JPG_Roughness.jpg",
+        "channel": 0
+      }
+    }
+  }
+}

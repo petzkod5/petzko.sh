@@ -15,6 +15,11 @@
       "semanticCommitType": "fix"
     },
     {
+      "description": "postprocessing doesn't support three 0.188 yet, and the room patches three's shaders: upgrade by hand",
+      "matchPackageNames": ["three", "@types/three"],
+      "allowedVersions": "<0.188.0"
+    },
+    {
       "description": "Dockerfile base image -> fix(deps) so a new image is built+released",
       "matchManagers": ["dockerfile"],
       "semanticCommitType": "fix",

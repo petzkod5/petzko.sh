@@ -56,6 +56,8 @@ The chart passes it to the container as `DESK_EXPERIENCE`, and the container
 writes it into `/config.js` when it starts. Images from before the switch
 existed ignore it.
 
+Where it is on, `/?preview=room` shows the 3D room on its own.
+
 ## Versioning & promotion
 
 Releases are cut by semantic-release from conventional commits on `main` (see

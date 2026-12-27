@@ -1,0 +1,63 @@
+{
+  "sources": {
+    "beige_wall_001": {
+      "page": "https://polyhaven.com/a/beige_wall_001",
+      "license": "CC0 1.0",
+      "files": {
+        "beige_wall_001_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/beige_wall_001/beige_wall_001_nor_gl_2k.jpg",
+          "sha256": "7f5cbecd6766f44034f3b78b4addb1559e12bdd5a77501bd418a736609e7cedc"
+        },
+        "beige_wall_001_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/beige_wall_001/beige_wall_001_arm_2k.jpg",
+          "sha256": "a86cfe132a80195833f7d1e5e330960c9690860ab5b752eeb5623081e71c3431"
+        }
+      }
+    },
+    "wood_floor": {
+      "page": "https://polyhaven.com/a/wood_floor",
+      "license": "CC0 1.0",
+      "files": {
+        "wood_floor_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor/wood_floor_diff_2k.jpg",
+          "sha256": "7c3ff1164c8dd0758ef2c048e9a266d28174120de01052ec40e6ca486177345c"
+        },
+        "wood_floor_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor/wood_floor_nor_gl_2k.jpg",
+          "sha256": "eff2e4db46bab930dc05997faf5085157eec4fd652cdfc6cd01fa11edd56ef10"
+        },
+        "wood_floor_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor/wood_floor_arm_2k.jpg",
+          "sha256": "dc024a5c535c2c513d91d9d0e541f9c4d249b9a4110f3819d60c29631bc98145"
+        }
+      }
+    }
+  },
+  "textures": {
+    "plaster": {
+      "normal": {
+        "from": "beige_wall_001/beige_wall_001_nor_gl_2k.jpg"
+      },
+      "roughness": {
+        "from": "beige_wall_001/beige_wall_001_arm_2k.jpg",
+        "channel": 1
+      }
+    },
+    "floorboards": {
+      "color": {
+        "from": "wood_floor/wood_floor_diff_2k.jpg",
+        "modulate": {
+          "brightness": 1.35,
+          "saturation": 0.5
+        }
+      },
+      "normal": {
+        "from": "wood_floor/wood_floor_nor_gl_2k.jpg"
+      },
+      "roughness": {
+        "from": "wood_floor/wood_floor_arm_2k.jpg",
+        "channel": 1
+      }
+    }
+  }
+}

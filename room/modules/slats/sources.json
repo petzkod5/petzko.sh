@@ -1,0 +1,41 @@
+{
+  "sources": {
+    "oak_veneer_02": {
+      "page": "https://polyhaven.com/a/oak_veneer_02",
+      "license": "CC0 1.0",
+      "files": {
+        "oak_veneer_02_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_veneer_02/oak_veneer_02_diff_2k.jpg",
+          "sha256": "c56ed85b190cdeb6c3656aaacf3b9a33ac76e08e3f47fa7aacc6b923b975455a"
+        },
+        "oak_veneer_02_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_veneer_02/oak_veneer_02_nor_gl_2k.jpg",
+          "sha256": "4baa7cd0ad25c78fd171d0aad1e19833e4feaf650b0330e4fdc92654796e5e68"
+        },
+        "oak_veneer_02_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_veneer_02/oak_veneer_02_arm_2k.jpg",
+          "sha256": "dcafce73d3227bf8e9bd80c777c5e85912ea764b0c47b1ca9aa4f1b52b7e530d"
+        }
+      }
+    }
+  },
+  "textures": {
+    "oak": {
+      "color": {
+        "from": "oak_veneer_02/oak_veneer_02_diff_2k.jpg",
+        "modulate": {
+          "brightness": 1.06,
+          "saturation": 0.85,
+          "hue": 8
+        }
+      },
+      "normal": {
+        "from": "oak_veneer_02/oak_veneer_02_nor_gl_2k.jpg"
+      },
+      "roughness": {
+        "from": "oak_veneer_02/oak_veneer_02_arm_2k.jpg",
+        "channel": 1
+      }
+    }
+  }
+}

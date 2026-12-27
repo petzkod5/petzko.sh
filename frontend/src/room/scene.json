@@ -1,0 +1,43 @@
+{
+  "exposure": 1.5,
+  "sun": {
+    "azimuth": -14,
+    "elevation": 13,
+    "strength": 10,
+    "color": [1, 0.585, 0.23],
+    "throughCurtain": 0.35
+  },
+  "glow": {
+    "azimuth": 39.5,
+    "elevation": 0.8
+  },
+  "sky": {
+    "strength": 2.2,
+    "seen": [0.26, 0.138, 0.034],
+    "range": 24
+  },
+  "probe": {
+    "position": [0.1, 0.2, 1.15],
+    "range": 12
+  },
+  "room": {
+    "min": [-2, -2.4, 0],
+    "max": [2, 1.9, 2.55]
+  },
+  "window": {
+    "y": [-0.55, 1.35],
+    "z": [0.95, 2.15],
+    "frame": 0.055,
+    "outside": 2.16,
+    "posts": [
+      { "at": -0.075, "width": 0.032 },
+      { "at": 0.4, "width": 0.1 },
+      { "at": 0.875, "width": 0.032 }
+    ],
+    "bars": [{ "at": 1.5, "width": 0.032 }]
+  },
+  "cameras": {
+    "landscape": { "position": [-0.95, -1.35, 1.6], "target": [0.72, 1.4, 1.02], "fov": 48 },
+    "portrait": { "position": [-1.4, -2.15, 1.55], "target": [0.55, 0.85, 1.1], "fov": 66 }
+  }
+}
