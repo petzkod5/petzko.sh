@@ -69,8 +69,8 @@ export class Terminal {
   }
 
   /** What the site says is on screen; the states are listed in the README. */
-  async expectExperience(state: ExperienceState) {
-    await expect(this.page.locator('html')).toHaveAttribute('data-experience', state)
+  async expectExperience(state: ExperienceState, options?: { timeout: number }) {
+    await expect(this.page.locator('html')).toHaveAttribute('data-experience', state, options)
   }
 
   async expectHome() {

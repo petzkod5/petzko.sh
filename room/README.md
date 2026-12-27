@@ -27,7 +27,7 @@ npm run shoot -- "at=0,0,1.5&to=1,1.9,1&fov=40"
 - To look around by hand, run `npm run dev` in `../frontend` and open `/room.html`. Its options are listed in `../frontend/src/room/dev.tsx`. It is never part of the build.
 - `npm run shoot` photographs that page with the installed Chrome and prints where the pictures are.
 - A preview is noisy and blotchy on thin parts. Judge shapes, colours and light from it, not fine detail.
-- Judge the look in the browser, never in a Blender render. Reflections and direct sun exist only in the browser.
+- Judge the look in the browser, never in a Blender render. Reflections, direct sun, haze and the film-like colours exist only in the browser.
 
 ## How it fits together
 
@@ -39,7 +39,10 @@ npm run shoot -- "at=0,0,1.5&to=1,1.9,1&fov=40"
 | `blender/curves.py` | Shapes for `kit.mesh` that are turned, bent or swept |
 | `blender/light.py` | The sky, the sun and the bakes |
 | `lib/` | Downloads, textures, compression |
-| `../frontend/src/room/scene.json` | Numbers Blender and the browser share: sun, sky, window, cameras |
+| `../frontend/src/room/scene.json` | Numbers Blender and the browser share: sun, sky, window, cameras. Also the look: exposure, haze, bloom, colours, screen glow |
+| `../frontend/src/room/lighting.ts` | What every material does with light: the sun through the window, its shadows, the screen's glow |
+| `../frontend/src/room/effects.ts` | From light to picture: haze, bloom, tone mapping |
+| `../frontend/src/room/quality.ts` | What desktops and phones spend on all that |
 | `../frontend/src/room/parts/<name>.tsx` | Optional browser code for a module |
 | `../frontend/src/room/poster.avif` | The picture in the poster's frame |
 
@@ -52,7 +55,7 @@ Every module is built each time, because each one shades and colours the others.
 | `{desktop,phone}/<texture>-{color,normal,roughness}.ktx2` | Textures, shared by every module that uses them |
 | `{desktop,phone}/{probe,sky}.avif` | The room as seen in reflections, and the view outside. The pseudo-module `environment` |
 
-Lightmaps hold indirect light and shadow only. Direct sun is added live, so that it can fall on things that move. In Blender's axes, in metres, Z is up, +Y is the desk wall and +X is the window.
+Lightmaps hold indirect light and shadow only. Direct sun is added live, so that it can fall on things that move. Change the sun, the sky or the window in `scene.json` or `light.py`, and everything has to be baked again, or the two no longer match. The rest of the look needs no bake. In Blender's axes, in metres, Z is up, +Y is the desk wall and +X is the window.
 
 ## Changing the poster
 
@@ -102,11 +105,14 @@ The ranks are white, blue, purple, brown and black, with 0 to 4 stripes. The rac
 
 Useful to know:
 
-- **Things that move** take `baked=False`. They are exported as separate objects under their own name, lit live, and leave no shadow in the lightmaps.
+- **Things that move** take `baked=False`. They are exported as separate objects under their own name, lit live, and leave no shadow in the lightmaps. Instead they shade the floor under them live, unless their mesh has `castShadow` off.
 - **Behaviour** goes in `parts/<name>.tsx`, a component that gets the loaded module. `curtain.tsx` replaces a material this way.
-- **Rendering is on demand.** Anything that animates has to call React Three Fiber's `invalidate`.
+- **Rendering is on demand.** Anything that animates has to call React Three Fiber's `invalidate`. The sun's shadows are only redrawn when something with `baked=False` moves.
 - **Things that the browser hides or recolours** go in a module of their own with `CHANGES = True`. They get a lightmap like anything else, but leave no shadow and no colour in those of other modules. `belts` does this.
 - **A picture that isn't a texture**: a material with `material['picture'] = 'file.avif'` shows that file from `../frontend/src/room`, as the poster does.
+- **What glows** should be brighter than `bloom.from` in `scene.json`, or it won't spread any light around it. White paint in the sun stays below that.
+- **The computer's screen** lights the desk through `Room`'s `screen` property: its power, from 0 to 1, and its colour. `phosphor()` gives the colour of the active theme.
+- **Costly effects** each have their own setting in `quality.ts`, and `Room`'s `quality` property overrides any of them while the room is open.
 - **Materials are shared by name.** Two modules may define the same material if every value matches.
 - **A hole or a black patch** usually means faces that point the wrong way.
 - **Dark lines or blotches** along an edge come from faces that continue behind other objects: what is hidden gets baked too, and bleeds into the visible part. End the face where it disappears. The bake also takes anything darker than a twentieth of the lightmap's median for hidden, and fills it in from its surroundings.

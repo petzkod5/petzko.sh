@@ -1,4 +1,4 @@
-import { Canvas, useThree } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import {
   Component,
   useEffect,
@@ -10,17 +10,19 @@ import {
   type ReactNode,
 } from 'react'
 import {
-  AgXToneMapping,
-  HalfFloatType,
-  PCFShadowMap,
+  BasicShadowMap,
+  Color,
   Vector3,
   type DirectionalLight,
   type PerspectiveCamera,
   type Texture,
 } from 'three'
+import { Dust } from './Dust'
+import { RoomEffects } from './effects'
 import type { Profile } from './files'
-import { direction, fromBlender } from './lighting'
+import { beam, direction, fromBlender, live } from './lighting'
 import { loadRoom, type LoadedRoom, type RoomModule } from './loadRoom'
+import { pixelRatio, QUALITY, type Quality } from './quality'
 import scene from './scene.json'
 
 /** Where to look from: metres in Blender's axes, and the vertical field of view in degrees. */
@@ -42,10 +44,22 @@ const parts = Object.fromEntries(
   ),
 )
 
+/** What the computer's screen shows. */
+export interface Screen {
+  /** From 0, a dead tube, to 1. */
+  power: number
+  /** The phosphor's color, in any form CSS knows. */
+  color: string
+}
+
 interface Props {
   profile: Profile
   /** Overrides the standing view. */
   view?: View
+  /** Off unless given. */
+  screen?: Screen
+  /** Overrides what the profile spends on looks. It may change at any time. */
+  quality?: Partial<Quality>
   /** The complete room has been drawn. */
   onReady?: () => void
   /** The room can't be shown, or stopped working. */
@@ -56,28 +70,32 @@ interface Props {
  * The 3D room. Import it on demand: it brings three.js and every room file with it. It draws
  * nothing until all of it can be drawn, and releases everything when it unmounts.
  */
-export default function Room({ profile, view, onReady, onError }: Props) {
+export default function Room({ profile, view, screen, quality, onReady, onError }: Props) {
   const [shown, setShown] = useState(false)
+  const [dpr, setDpr] = useState(1)
+  const [compiled, setCompiled] = useState(false)
   return (
     <Boundary onError={onError}>
       <Canvas
         aria-hidden
         style={{ opacity: shown ? 1 : 0, transition: 'opacity 600ms ease-out' }}
-        dpr={[1, profile === 'phone' ? 2 : 1.5]}
-        frameloop="demand"
-        shadows={{ type: PCFShadowMap }}
-        gl={{
-          powerPreference: 'high-performance',
-          // Blend in linear light and tone map last, so the bright window shows through the curtain
-          // the way it would in a camera.
-          outputBufferType: HalfFloatType,
-          toneMapping: AgXToneMapping,
-          toneMappingExposure: scene.exposure,
-        }}
+        dpr={dpr}
+        // Until every shader is compiled, no part may draw: that would compile them one by one, and
+        // freeze the page.
+        frameloop={compiled ? 'demand' : 'never'}
+        // The plainest kind keeps distances, which lighting.ts blurs the shadows by.
+        shadows={{ type: BasicShadowMap }}
+        // effects.ts draws the room, smooths it and maps its tones. The canvas only gets the result.
+        flat
+        gl={{ powerPreference: 'high-performance', alpha: false, antialias: false, depth: false }}
       >
         <Contents
           profile={profile}
           view={view}
+          screen={screen}
+          quality={{ ...QUALITY[profile], ...quality }}
+          onPixelRatio={setDpr}
+          onCompiled={() => setCompiled(true)}
           onReady={() => {
             setShown(true)
             onReady?.()
@@ -103,7 +121,9 @@ class Boundary extends Component<Pick<Props, 'onError'> & { children: ReactNode 
   }
 }
 
-function Contents({ profile, view, onReady, onError }: Props) {
+type ContentsProps = Props & { quality: Quality; onPixelRatio: (ratio: number) => void; onCompiled: () => void }
+
+function Contents({ profile, view, screen, quality, onPixelRatio, onCompiled, onReady, onError }: ContentsProps) {
   const gl = useThree((state) => state.gl)
   const [room, setRoom] = useState<LoadedRoom>()
   const callbacks = useRef({ onReady, onError })
@@ -138,34 +158,75 @@ function Contents({ profile, view, onReady, onError }: Props) {
   return (
     <>
       <Camera view={view} />
-      {room && <Furnished room={room} onReady={() => !failed.current && callbacks.current.onReady?.()} onError={fail} />}
+      <Resolution quality={quality} onChange={onPixelRatio} />
+      <ScreenGlow {...screen} />
+      {room && (
+        <Furnished
+          room={room}
+          quality={quality}
+          onCompiled={onCompiled}
+          onReady={() => !failed.current && callbacks.current.onReady?.()}
+          onError={fail}
+        />
+      )}
     </>
   )
 }
 
+type FurnishedProps = { room: LoadedRoom; quality: Quality; onCompiled: () => void } & Required<Pick<Props, 'onReady' | 'onError'>>
+
 /** The room once every file has arrived. */
-function Furnished({ room, onReady, onError }: { room: LoadedRoom } & Required<Pick<Props, 'onReady' | 'onError'>>) {
-  const { gl, scene: world, camera, invalidate } = useThree()
+function Furnished({ room, quality, onCompiled, onReady, onError }: FurnishedProps) {
+  const { gl, scene: world, camera, invalidate, size, viewport } = useThree()
+  const effects = useRef<RoomEffects>(null)
+  const drawn = useRef(false)
 
   useEffect(() => {
     world.environment = room.reflections
     world.environmentIntensity = scene.probe.range
     let open = true
-    // Compile first, without blocking the page, so the first frame is complete and on time.
-    gl.compileAsync(world, camera).then(() => {
-      if (!open) return
-      invalidate()
-      requestAnimationFrame(() => requestAnimationFrame(() => open && onReady()))
-    }, onError)
+    let made: RoomEffects | undefined
+    try {
+      effects.current = made = new RoomEffects(gl, world, camera as PerspectiveCamera)
+      made.set(quality)
+      // Compile first, without blocking the page, so the first frame is complete and on time.
+      made.compile().then(() => open && onCompiled(), onError)
+    } catch (error) {
+      onError(error)
+    }
     return () => {
       open = false
+      effects.current = null
+      made?.dispose()
       world.environment = null
     }
-  }, [room, gl, world, camera, invalidate])
+  }, [room, gl, world, camera])
+
+  useEffect(() => {
+    effects.current?.resize()
+    invalidate()
+  }, [size, viewport.dpr, invalidate])
+  useEffect(() => {
+    effects.current?.set(quality)
+    invalidate()
+  }, [...Object.values(quality), invalidate])
+
+  // A priority hands drawing over from React Three Fiber, which would lose an error thrown here.
+  useFrame((_, delta) => {
+    try {
+      effects.current?.render(delta)
+      if (!drawn.current) requestAnimationFrame(() => effects.current && onReady())
+      drawn.current = true
+    } catch (error) {
+      effects.current = null
+      onError(error)
+    }
+  }, 1)
 
   return (
     <>
-      <Sun />
+      <Sun shadows={quality.shadows} />
+      {quality.dust > 0 && <Dust count={quality.dust} />}
       <Sky map={room.sky} />
       {room.modules.map((module) => {
         const Part = parts[module.name]
@@ -182,31 +243,48 @@ function Furnished({ room, onReady, onError }: { room: LoadedRoom } & Required<P
 }
 
 /** Direct sunlight, the one light that isn't baked. */
-function Sun() {
+function Sun({ shadows }: { shadows: number }) {
   const light = useRef<DirectionalLight>(null)
-  const { position, target } = useMemo(() => {
-    const target = fromBlender([0, 0.7, 0.8])
-    return { target, position: direction(scene.sun).multiplyScalar(4).add(target) }
-  }, [])
   useLayoutEffect(() => {
-    light.current!.target.position.copy(target)
+    light.current!.target.position.copy(beam.from).sub(beam.towards)
     light.current!.target.updateMatrixWorld()
-  }, [target])
+  }, [])
+  const { width, height, near, far } = beam
   return (
     <directionalLight
       ref={light}
-      position={position}
+      position={beam.from}
       color={scene.sun.color as [number, number, number]}
       intensity={scene.sun.strength * scene.sun.throughCurtain}
       castShadow
-      shadow-mapSize={[2048, 2048]}
-      shadow-bias={-0.0004}
-      shadow-normalBias={0.01}
-      shadow-radius={5}
+      shadow-mapSize={[shadows, shadows]}
+      shadow-normalBias={0.004}
     >
-      <orthographicCamera attach="shadow-camera" args={[-1.6, 1.6, 1.1, -1.1, 0.5, 8]} />
+      <orthographicCamera
+        attach="shadow-camera"
+        args={[-width / 2, width / 2, height / 2, -height / 2, near, far]}
+      />
     </directionalLight>
   )
+}
+
+/** The light that the computer's screen throws on the room. */
+function ScreenGlow({ power = 0, color = 'black' }: Partial<Screen>) {
+  const invalidate = useThree((state) => state.invalidate)
+  useLayoutEffect(() => {
+    const { r, g, b } = new Color(color)
+    live.screenGlow.value.set(r, g, b).multiplyScalar(power * scene.screen.strength)
+    invalidate()
+  }, [power, color, invalidate])
+  return null
+}
+
+/** Draws as many pixels as the quality allows. */
+function Resolution({ quality, onChange }: { quality: Quality; onChange: (ratio: number) => void }) {
+  const { width, height } = useThree((state) => state.size)
+  const ratio = width && height ? pixelRatio(quality, width, height) : 1
+  useLayoutEffect(() => onChange(ratio), [ratio])
+  return null
 }
 
 /**
@@ -219,6 +297,7 @@ function Sky({ map }: { map: Texture }) {
     () => ({
       map: { value: map },
       tint: { value: new Vector3().fromArray(scene.sky.seen).multiplyScalar(scene.sky.range) },
+      sun: { value: direction(scene.glow) },
     }),
     [map],
   )
@@ -243,9 +322,14 @@ const skyFragmentShader = /* glsl */ `
 #include <common>
 uniform sampler2D map;
 uniform vec3 tint;
+uniform vec3 sun;
 varying vec3 vRay;
 void main() {
-  gl_FragColor = vec4(texture2D(map, equirectUv(normalize(vRay))).rgb * tint, 1.0);
+  vec3 ray = normalize(vRay);
+  vec3 color = texture2D(map, equirectUv(ray)).rgb * tint;
+  // The disc itself is far too bright for the picture of the sky.
+  color += vec3(130.0, 105.0, 66.0) * exp(-30000.0 * dot(ray - sun, ray - sun));
+  gl_FragColor = vec4(color, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }

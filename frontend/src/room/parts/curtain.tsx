@@ -4,6 +4,9 @@ import { direction, THROUGH_WINDOW } from '../lighting'
 import type { PartProps } from '../Room'
 import scene from '../scene.json'
 
+const { window: opening, room } = scene
+const float = (n: number) => n.toFixed(5)
+
 const vertexShader = /* glsl */ `
 varying vec2 vWeaveUv;
 varying vec2 vLightUv;
@@ -38,19 +41,26 @@ void main() {
   vec3 view = normalize(vPosition - cameraPosition);
   // The fine weave blurs away from across the room, so coarser threads carry it there.
   float even = textureLod(weave, vWeaveUv, 16.0).r;
-  float threads = mix(texture2D(weave, vWeaveUv).r, texture2D(weave, vWeaveUv * vec2(0.23, 0.31)).r, 0.6) / even;
-  float thread = clamp(0.5 + 1.3 * (threads - 1.0), 0.0, 1.5);
+  float threads = mix(texture2D(weave, vWeaveUv).r, texture2D(weave, vWeaveUv * vec2(0.23, 0.31)).r, 0.5) / even;
+  float thread = clamp(0.5 + (threads - 1.0), 0.0, 1.5);
   // Looking along a fold means looking through more cloth.
   float facing = max(abs(dot(view, normalize(vNormalWorld))), 0.2);
-  float open = pow(through, (0.35 + 0.75 * thread) / facing);
+  float open = pow(through, (0.1 + 1.4 * thread) / facing);
 
   vec3 light = texture2D(lightMap, vLightUv).rgb * lightRange;
-  // Light from behind has been through the linen, which keeps the warm part of it.
-  light *= mix(vec3(1.0), vec3(0.48, 0.255, 0.075), smoothstep(0.35, 1.3, light.r));
   vec3 color = cloth * (0.86 + 0.28 * thread) * light;
-  // Cloth scatters light mostly forwards, so it shines around the sun behind it.
+  // Cloth scatters light mostly forwards, so it takes on what the eye would see behind it: a pale
+  // sky that turns orange towards hazy treetops, a glow around the sun, and the frame's cool shadow.
   float towards = max(dot(view, glow), 0.0);
-  float halo = 0.55 * pow(towards, 900.0) + 0.3 * pow(towards, 90.0) + 0.10 * pow(towards, 14.0);
+  float dusk = (1.0 - smoothstep(-0.2, 0.12, view.y)) * (1.0 - pow(towards, 40.0));
+  float trees = -0.09 + 0.012 * sin(9.0 * view.z + 1.0) + 0.007 * sin(23.0 * view.z) + 0.003 * sin(61.0 * view.z);
+  float land = 1.0 - smoothstep(trees - 0.05, trees + 0.05, view.y);
+  vec3 sky = mix(vec3(1.0, 0.75, 0.46), vec3(0.5, 0.21, 0.06), max(dusk, land)) * (1.0 - 0.2 * land);
+  float pane = throughWindow(vPosition, view);
+  vec2 at = vPosition.zy + view.zy * (${float(room.max[0])} - vPosition.x) / max(view.x, 0.01);
+  float opening = band(-at.x, ${opening.y.map(float).join(', ')}, 0.01) * band(at.y, ${opening.z.map(float).join(', ')}, 0.01);
+  color *= mix(mix(vec3(0.8, 0.85, 0.95), vec3(0.42, 0.5, 0.64), opening), sky, pane);
+  float halo = 1.4 * pow(towards, 1500.0) + 0.2 * pow(towards, 160.0) + 0.08 * pow(towards, 18.0);
   color += glowColor * halo * (0.55 + 0.9 * thread) * throughWindow(vPosition, glow);
 
   gl_FragColor = vec4(color * (1.0 - open), 1.0 - open);
@@ -78,9 +88,9 @@ export default function Curtain({ module }: PartProps) {
         lightRange: { value: module.light!.range },
         weave: { value: cloth.exported.map },
         cloth: { value: cloth.exported.color },
-        through: { value: 0.24 },
+        through: { value: scene.sun.throughCurtain },
         glow: { value: direction(scene.glow) },
-        glowColor: { value: new Vector3(6, 3.0, 0.6) },
+        glowColor: { value: new Vector3(9, 3.2, 0.1) },
       },
       transparent: true,
       premultipliedAlpha: true,

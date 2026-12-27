@@ -46,14 +46,14 @@ def fold(y, z):
 
 
 def make_sheer(material, through):
-    """Let `through` of the light pass straight on and scatter the rest, mostly forwards."""
+    """Let `through` of the light pass straight on and scatter the rest evenly to both sides."""
     nodes, links = material.node_tree.nodes, material.node_tree.links
     color = nodes['Principled BSDF'].inputs['Base Color'].default_value[:]
     output = next(node for node in nodes if node.type == 'OUTPUT_MATERIAL')
     clear, diffuse, translucent, scatter, cloth = (nodes.new(f'ShaderNode{kind}') for kind in (
         'BsdfTransparent', 'BsdfDiffuse', 'BsdfTranslucent', 'MixShader', 'MixShader'))
     diffuse.inputs['Color'].default_value = translucent.inputs['Color'].default_value = color
-    scatter.inputs[0].default_value = 0.6
+    scatter.inputs[0].default_value = 0.5
     cloth.inputs[0].default_value = 1 - through
     links.new(diffuse.outputs[0], scatter.inputs[1])
     links.new(translucent.outputs[0], scatter.inputs[2])

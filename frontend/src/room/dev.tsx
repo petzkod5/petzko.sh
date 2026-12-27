@@ -3,10 +3,16 @@
 //   ?at=x,y,z&to=x,y,z&fov=40   any other view, in Blender's metres
 //   ?profile=phone        the phone files
 //   ?set=exposure:0.8     try another number from scene.json; repeat for more
+//   ?quality=shafts:0     try another setting from quality.ts; repeat for more
+//   ?power=1&theme=amber  the light of the computer's screen, from 0 (off) to 1, in a theme's color
+//   ?play                 draw all the time, not only when something changes
+import { invalidate } from '@react-three/fiber'
 import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import '../theme/theme.css'
+import { phosphor } from '../theme/phosphor'
 import { urls } from './files'
-import Room, { type View } from './Room'
+import type { View } from './Room'
 import scene from './scene.json'
 
 // Quick `npm run preview` builds win over the committed files. Here and not in files.ts, because
@@ -24,6 +30,9 @@ const views: Record<string, View> = {
 }
 
 const query = new URLSearchParams(location.search)
+const quality = Object.fromEntries(
+  query.getAll('quality').map((change) => [change.split(':')[0], JSON.parse(change.split(':')[1])]),
+)
 for (const change of query.getAll('set')) {
   const [path, value] = change.split(':')
   const keys = path.split('.')
@@ -31,6 +40,11 @@ for (const change of query.getAll('set')) {
   const parent = keys.reduce((at: any, key) => at[key], scene)
   parent[last] = JSON.parse(value)
 }
+// The room's shaders are written from scene.json, so load them after changing it.
+const { default: Room } = await import('./Room')
+
+document.documentElement.dataset.theme = query.get('theme') ?? 'green'
+const screen = { power: Number(query.get('power')), color: phosphor() }
 
 function Page() {
   const numbers = (name: string) => query.get(name)?.split(',').map(Number)
@@ -44,6 +58,8 @@ function Page() {
       <Room
         profile={query.get('profile') === 'phone' ? 'phone' : 'desktop'}
         view={view}
+        quality={quality}
+        screen={screen}
         onReady={() => setState('ready')}
         onError={(error) => {
           console.error(error)
@@ -52,6 +68,14 @@ function Page() {
       />
     </div>
   )
+}
+
+if (query.has('play')) {
+  const play = () => {
+    invalidate()
+    requestAnimationFrame(play)
+  }
+  play()
 }
 
 createRoot(document.getElementById('root')!).render(

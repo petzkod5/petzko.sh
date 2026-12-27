@@ -17,7 +17,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { fileUrl, moduleNames, type Profile } from './files'
-import { lightMaterial } from './lighting'
+import { LOOSE, lightMaterial } from './lighting'
 
 /** One module of the room, ready to show. */
 export interface RoomModule {
@@ -123,6 +123,7 @@ export function loadRoom(gl: WebGLRenderer, profile: Profile) {
       if (baked && !map) throw new Error(`The room has no ${name}.light.avif`)
       if (baked) range = baked.userData.lightRange as number
       node.castShadow = node.receiveShadow = true
+      if (!baked) node.layers.enable(LOOSE)
       const copies = baked ? still : loose
       if (!copies.has(node.material)) copies.set(node.material, own(node.material.clone()))
       node.material = copies.get(node.material)
