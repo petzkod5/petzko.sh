@@ -80,7 +80,8 @@ test.describe('switched on', () => {
     }
   })
 
-  test('the terminal keeps clear of a notch', async ({ page, terminal }) => {
+  test('the terminal and the admin keep clear of a notch', async ({ page, backend, terminal }) => {
+    backend.admin = admin
     await page.setViewportSize({ width: 844, height: 390 })
     await terminal.open()
     const before = await gaps(page)
@@ -90,6 +91,14 @@ test.describe('switched on', () => {
     })
     await expect.poll(() => gaps(page)).toMatchObject({ left: 59, right: 59 })
     expect((await gaps(page)).bottom).toBeGreaterThan(before.bottom)
+
+    await terminal.command('admin')
+    const menu = (await page.getByRole('navigation').last().boundingBox())!
+    const close = (await page.getByRole('button', { name: 'close' }).boundingBox())!
+    expect(menu.x).toBeGreaterThanOrEqual(59)
+    expect(close.x + close.width).toBeLessThanOrEqual(844 - 59)
+    const save = (await page.getByRole('button', { name: 'save changes' }).boundingBox())!
+    expect(save.y + save.height).toBeLessThanOrEqual(390 - 21)
   })
 
   test('text can be selected, and everything on the glass clicked', async ({
@@ -130,6 +139,7 @@ test.describe('not switched on', () => {
   }
   for (const [name, configs] of Object.entries(cases)) {
     test(`${name}: the splash plays on the old monitor`, async ({ page, backend, terminal }) => {
+      await freezeTime(page)
       for (const config of configs) {
         backend.runtimeConfig = config as Record<string, unknown>
         await page.goto('/')
@@ -141,6 +151,7 @@ test.describe('not switched on', () => {
   }
 
   test('a config that is absent or broken counts as off', async ({ page, backend, terminal }) => {
+    await freezeTime(page)
     backend.on('GET /config.js', () => ({ status: 404 }))
     await page.goto('/')
     await terminal.expectExperience('splash')
@@ -152,5 +163,14 @@ test.describe('not switched on', () => {
     await page.goto('/')
     await terminal.expectExperience('splash')
     await expect.poll(() => backend.pageErrors.splice(0)).toHaveLength(1)
+  })
+
+  test.describe('with reduced motion', () => {
+    test.use({ contextOptions: { reducedMotion: 'reduce' } })
+
+    test('the terminal is on the old monitor too', async ({ page, terminal }) => {
+      await terminal.open()
+      await expect(brandLabel(page)).toBeVisible()
+    })
   })
 })

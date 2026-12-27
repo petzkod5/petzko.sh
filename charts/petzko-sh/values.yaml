@@ -26,7 +26,8 @@ buildEnv: dev
 clusterId: ""
 
 # Runtime switch for the desk experience, written into /config.js at container
-# start. "on" turns it on; anything else is off, which is today's site.
+# start. "on" turns it on, or true, which is how YAML reads on without quotes;
+# anything else is off, which is today's site.
 deskExperience: "off"
 
 # ── Telemetry collector ───────────────────────────────────────────────────────

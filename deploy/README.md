@@ -40,8 +40,9 @@ ArgoCD then pulls the chart from this repo, renders the matching value overlay
 ## The desk experience switch
 
 `deskExperience` in the chart values turns the new full-window experience on or
-off without a new image. Only `"on"` turns it on. Anything else, including
-leaving it out, is off, which is today's site.
+off without a new image. Only `"on"` turns it on, or `true`, because that is how
+YAML reads `on` without quotes. Anything else, including leaving it out, is off,
+which is today's site.
 
 | Where       | Setting | How to change it                                            |
 | ----------- | ------- | ----------------------------------------------------------- |

@@ -18,6 +18,9 @@
   position: fixed;
   inset: 0;
   z-index: 1000;
+  /* Set by CrtGlass, which lets the page reach under notches. The bottom bar
+     takes the bottom inset itself, so that it still covers what is behind it. */
+  padding: var(--safe-top, 0) var(--safe-right, 0) 0 var(--safe-left, 0);
   display: flex;
   flex-direction: column;
   background: var(--a-bg);
@@ -572,6 +575,7 @@
   align-items: center;
   gap: 1rem;
   padding: 0.7rem 1.2rem;
+  padding-bottom: calc(0.7rem + var(--safe-bottom, 0px));
   border-top: 1px solid var(--a-border);
   background: var(--a-panel);
 }

@@ -16,9 +16,14 @@
   background: #000;
 }
 
-/* What shows past the page: overscroll, and the toolbars some phones tint. */
 body:has(.glass) {
+  /* What shows past the page: overscroll, and the toolbars some phones tint. */
   background: #000;
+  /* For what covers the glass from outside it, like the admin overlay. */
+  --safe-top: env(safe-area-inset-top);
+  --safe-right: env(safe-area-inset-right);
+  --safe-bottom: env(safe-area-inset-bottom);
+  --safe-left: env(safe-area-inset-left);
 }
 
 .screen {
