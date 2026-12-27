@@ -6,6 +6,9 @@ import sharp from 'sharp'
 
 const json = async (path) => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'))
 
+/** What the drawings are made from, besides the font. They are drawn again when it changes. */
+export const reads = ['print.json', '../keyboard/keys.json']
+
 /** Resolves to the files that sources.json calls `computer/<name>`. */
 export default async function draw(sources) {
   const font = (style) => {
@@ -13,7 +16,7 @@ export default async function draw(sources) {
     return opentype.parse(buffer.slice(byteOffset, byteOffset + byteLength))
   }
   const fonts = { regular: font('Regular'), semi: font('SemiBold'), bold: font('Bold'), badge: font('HeavyItalic') }
-  return { ...(await drawPlastic()), 'print.png': await drawPrint(fonts, await json('print.json'), await json('../keyboard/keys.json')) }
+  return { ...(await drawPlastic()), 'print.png': await drawPrint(fonts, ...(await Promise.all(reads.map(json)))) }
 }
 
 // ---- plastic -------------------------------------------------------------------------------------
@@ -120,7 +123,7 @@ async function drawPrint(fonts, { size, cells }, { keys }) {
     chin: () => drawChin(fonts),
     badge: () => drawBadge(fonts),
     'case-controls': () => drawCaseControls(fonts),
-    cdrom: () => drawDrive(fonts, 'CD-ROM', '24X MAX'),
+    cdrom: () => drawDrive(fonts, 'CD-ROM', '8X'),
     floppy: () => drawDrive(fonts, '', '1.44 MB'),
     'keyboard-brand': () => write(fonts.badge, 'petzko', 8, 62, 64, { fill: FAINT }),
     'label-boot': () => drawLabel(fonts, '#b03a2e', ['BOOT DISK', "DON'T ERASE!"], 1),

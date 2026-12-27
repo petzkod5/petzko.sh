@@ -146,8 +146,14 @@ class Light:
     def _bake(self, obj, resolution, samples, part):
         image = bpy.data.images.new('bake', resolution, resolution, float_buffer=True, alpha=False)
         image.colorspace_settings.name = 'Non-Color'
+        metals = []
         for slot in obj.material_slots:
             nodes = slot.material.node_tree.nodes
+            # Bare metal has no diffuse light to bake, and would count as hidden. The browser needs to
+            # know how much light gets there, to dim reflections by.
+            metal = nodes['Principled BSDF'].inputs['Metallic']
+            metals.append((metal, metal.default_value))
+            metal.default_value = 0
             target = nodes.get('bake') or nodes.new('ShaderNodeTexImage')
             target.name, target.image = 'bake', image
             nodes.active = target
@@ -155,6 +161,8 @@ class Light:
         cycles.samples, cycles.use_adaptive_sampling, cycles.use_denoising = samples, False, False
         select([obj])
         bpy.ops.object.bake(type='DIFFUSE', pass_filter={part}, uv_layer='Lightmap', margin=0)
+        for metal, value in metals:
+            metal.default_value = value
         pixels = _pixels(image)
         bpy.data.images.remove(image)
         return pixels

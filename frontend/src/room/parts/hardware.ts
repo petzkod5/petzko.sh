@@ -3,13 +3,14 @@ import { useLayoutEffect } from 'react'
 import {
   Color,
   CustomBlending,
-  DoubleSide,
   Mesh,
   MeshBasicMaterial,
+  ShaderChunk,
   SrcColorFactor,
   ZeroFactor,
   type MeshStandardMaterial,
 } from 'three'
+import { extend, swap } from '../extend'
 import type { RoomModule } from '../loadRoom'
 
 // Below zero, so that the room's tone mapping leaves some color in it.
@@ -24,15 +25,44 @@ export function meshesOf(module: RoomModule, material: string) {
   return meshes
 }
 
+/**
+ * One material for everything that differs only in its numbers, so that it is drawn in one go.
+ * room/lib/pack.mjs leaves them with every corner: the color, which three.js reads by itself, and
+ * the roughness, the depth of the bumps and the metalness, which this reads.
+ */
+function readFinish(material: MeshStandardMaterial) {
+  return extend(material, 'finish', (shader) => {
+    shader.vertexShader = swap(
+      shader.vertexShader,
+      'void main() {',
+      'attribute vec3 _finish;\nvarying vec3 vFinish;\nvoid main() {\nvFinish = _finish;',
+    )
+    const changes = {
+      'void main() {': 'varying vec3 vFinish;\nvoid main() {',
+      '#include <roughnessmap_fragment>': '#include <roughnessmap_fragment>\nroughnessFactor *= vFinish.x;',
+      '#include <normal_fragment_maps>': swap(
+        ShaderChunk.normal_fragment_maps,
+        'mapN.xy *= normalScale;',
+        'mapN.xy *= normalScale * vFinish.y;',
+      ),
+      '#include <metalnessmap_fragment>': '#include <metalnessmap_fragment>\nmetalnessFactor *= vFinish.z;',
+    }
+    for (const [from, to] of Object.entries(changes)) shader.fragmentShader = swap(shader.fragmentShader, from, to)
+  })
+}
+
 /** What every piece of the old computer needs: lamps that follow the screen, and ink on its plastic. */
 export function useHardware(module: RoomModule, power: number) {
   const invalidate = useThree((state) => state.invalidate)
 
-  // The parts are hollow, and by default only surfaces that face away from the sun cast a shadow.
   useLayoutEffect(() => {
+    const undo: (() => void)[] = []
     module.object.traverse((node) => {
-      if (node instanceof Mesh) node.material.shadowSide = DoubleSide
+      if (!(node instanceof Mesh)) return
+      if (node.material.userData.shadow === false) node.castShadow = false
+      if (node.geometry.hasAttribute('_finish')) undo.push(readFinish(node.material))
     })
+    return () => undo.forEach((undo) => undo())
   }, [module])
 
   useLayoutEffect(() => {

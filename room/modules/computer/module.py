@@ -50,8 +50,8 @@ def bezel(kit, look, ink):
     face.cut(holes).at(at(0, 0)).add(kit, 'bezel', look['beige'], floor=look['gap'])
 
     badge(kit, 'badge', at(-0.1665, 0.0395), look)
-    button(kit, 'power', at(*POWER), 0.021, 0.0165, 0.003, look['grey'], proud=0.0022, edge=0.0011)
-    button(kit, 'reset', at(*RESET), 0.0066, 0.0066, 0.0014, look['grey'], proud=0.0006, edge=0.0005)
+    button(kit, 'power', at(*POWER), 0.021, 0.0165, 0.003, look['button'], proud=0.0022, edge=0.0011)
+    button(kit, 'reset', at(*RESET), 0.0066, 0.0066, 0.0014, look['button'], proud=0.0006, edge=0.0005)
     for i, (x, z, lit) in enumerate(LAMPS):
         lamp(kit, f'lamp-{i}', at(x, z), 0.006, 0.0026, lit=lit)
     ink.sheet('case-controls', at(-0.146, 0), 0.110, 0.050)
@@ -131,6 +131,6 @@ def floppy(kit, look, ink):
     face.cut(hole(0.0930, 0.0046, 0.0008, 0.007).at((0, 0, slot))
              ).at(at(x, z, -0.0002)).add(kit, 'fd', look['pale'], floor=look['gap'])
     plate(0.0924, 0.0042, 0.0006, 0.002, 0.0006).at(at(x, z + slot, 0.0026)).add(kit, 'fd-flap', look['black'])
-    button(kit, 'fd-eject', at(x + 0.0360, z + low, -0.0002), 0.0130, 0.0056, 0.0010, look['grey'], proud=0.0024)
+    button(kit, 'fd-eject', at(x + 0.0360, z + low, -0.0002), 0.0130, 0.0056, 0.0010, look['button'], proud=0.0024)
     lamp(kit, 'fd-lamp', at(x - 0.0385, z + low, -0.0002), 0.0038, 0.0018, lit='off')
     ink.sheet('floppy', at(x, z, -0.0002), 0.1017, 0.0218)

@@ -132,8 +132,8 @@ def front(kit, look):
         return MONITOR @ Matrix.Translation((x, y, z))
     badge(kit, 'badge', on(0, -0.1435), look)
     for i, x in enumerate(BUTTONS):
-        button(kit, f'control-{i}', on(x, CONTROLS), 0.0155, 0.0062, 0.0016, look['grey'])
-    button(kit, 'power', on(0.137, CONTROLS + 0.001), 0.021, 0.0125, 0.003, look['grey'], proud=0.0022, edge=0.0011)
+        button(kit, f'control-{i}', on(x, CONTROLS), 0.0155, 0.0062, 0.0016, look['button'])
+    button(kit, 'power', on(0.137, CONTROLS + 0.001), 0.021, 0.0125, 0.003, look['button'], proud=0.0022, edge=0.0011)
     lamp(kit, 'lamp', on(0.1155, CONTROLS + 0.001), 0.006, 0.003)
     ink = Printing(kit)
     ink.sheet('chin', on(0, -0.160), 0.300, 0.050)

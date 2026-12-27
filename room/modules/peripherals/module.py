@@ -4,7 +4,7 @@ from itertools import accumulate
 
 from mathutils import Matrix, Vector
 
-from hardware import DESK, MONITOR, Printing, plastics, printed
+from hardware import DESK, MONITOR, Printing, merged, plain, plastic, plastics, printed
 from shapes import BODY, HIDDEN, Shape, facing, hole, layer, loft, outline, plate, tube
 
 LIGHTMAP = 1024
@@ -15,7 +15,7 @@ PAD_TOP = DESK + 0.0046
 
 def build(kit, scene):
     look = plastics(kit)
-    look['navy'] = kit.material('abs-navy', texture='abs', color=(0.030, 0.050, 0.110), roughness=0.95, tile=0.13)
+    look['navy'] = merged(plastic(kit, 'abs-navy', (0.030, 0.050, 0.110), 0.95), 'plastic')
     pad(kit)
     mouse(kit, look)
     ink = Printing(kit)
@@ -30,11 +30,11 @@ def build(kit, scene):
 
 def pad(kit):
     cloth = kit.material('pad-cloth', texture='linen', color=(0.085, 0.125, 0.200), roughness=0.95, tile=0.22)
-    foam = kit.material('pad-foam', color=(0.018, 0.018, 0.019), roughness=0.95)
+    foam = plain(kit, 'pad-foam', color=(0.018, 0.018, 0.019), roughness=0.95)
     place = facing((*PAD, PAD_TOP), (0, 0, 1), (1, 0.02, 0))
-    top = plate(0.226, 0.190, 0.012, 0.0008, 0.0007, corner=5)
+    top = plate(0.226, 0.190, 0.021, 0.0008, 0.0007, corner=9)
     top.at(place).add(kit, 'pad', cloth)
-    loft([layer(outline(w, h, 0.0118, corner=5), y) for w, h, y in ((0.2255, 0.1895, 0.0008), (0.2262, 0.1902, 0.0044))]
+    loft([layer(outline(w, h, 0.0208, corner=9), y) for w, h, y in ((0.2255, 0.1895, 0.0008), (0.2262, 0.1902, 0.0044))]
          ).at(place).add(kit, 'pad-foam', foam)
 
 
@@ -45,20 +45,20 @@ LENGTH = 0.112
 
 def half_width(t):
     """Of the mouse, seen from above, from its nose (t = 0) to its heel (t = 1)."""
-    body = 0.0290 + 0.0045 * math.sin(math.pi * min(1, max(0, (t - 0.1) / 1.1)))
+    body = 0.0300 + 0.0032 * math.sin(math.pi * min(1, max(0, (t - 0.1) / 1.1)))
     if t < 0.10:
         body *= (1 - (1 - t / 0.10) ** 4) ** (1 / 4)
-    if t > 0.52:
-        body *= max(0, 1 - ((t - 0.52) / 0.48) ** 2.3) ** (1 / 2.3)
+    if t > 0.56:
+        body *= max(0, 1 - ((t - 0.56) / 0.44) ** 2.5) ** (1 / 2.5)
     return body
 
 
 def crown(t):
-    height = 0.0180 + 0.0165 * math.sin(math.pi * min(1, (t + 0.02) / 1.18)) ** 1.8
+    height = 0.0190 + 0.0135 * math.sin(math.pi * min(1, (t + 0.02) / 1.18)) ** 1.5
     if t < 0.07:
         height *= (1 - (1 - t / 0.07) ** 3) ** (1 / 3) * 0.75 + 0.25
-    if t > 0.60:
-        height *= max(0, 1 - ((t - 0.60) / 0.40) ** 2.4) ** (1 / 2.4)
+    if t > 0.62:
+        height *= max(0, 1 - ((t - 0.62) / 0.38) ** 2.6) ** (1 / 2.6)
     return height
 
 
@@ -73,7 +73,8 @@ def skin(t, a, shrink=1.0):
 
 def mouse(kit, look):
     place = Matrix.Translation((PAD[0] - 0.004, PAD[1] - 0.004, PAD_TOP)) @ Matrix.Rotation(math.radians(-7), 4, 'Z')
-    split = 0.37
+    split = 0.48  # the nose rolls away from the seat, so this looks like two fifths
+    seam = 0.0062
 
     def eased(low, high, n, *, start=False, end=False):
         """Steps that crowd together at the ends that curve away."""
@@ -90,17 +91,17 @@ def mouse(kit, look):
         return steps
 
     def patch(name, ts, angles, seams, material):
-        """Part of the skin. At its seams, the edge turns down into the gap."""
+        """Part of the skin. At its seams, the edge turns down and ends, over the dark inside."""
         rows = [(t, 1.0) for t in ts]
         columns = [(a, 1.0) for a in angles]
         if 'front' in seams:
-            rows = [(ts[0], 0.95), (ts[0], 0.988)] + [(ts[0] + 0.004, 1.0)] + rows[1:]
+            rows = [(ts[0], 0.984), (ts[0] + 0.004, 1.0)] + rows[1:]
         if 'back' in seams:
-            rows = rows[:-1] + [(ts[-1] - 0.004, 1.0), (ts[-1], 0.988), (ts[-1], 0.95)]
+            rows = rows[:-1] + [(ts[-1] - 0.004, 1.0), (ts[-1], 0.984)]
         if 'low' in seams:
-            columns = [(angles[0], 0.95), (angles[0], 0.988), (angles[0] + 0.022, 1.0)] + columns[1:]
+            columns = [(angles[0], 0.984), (angles[0] + 0.022, 1.0)] + columns[1:]
         if 'high' in seams:
-            columns = columns[:-1] + [(angles[-1] - 0.022, 1.0), (angles[-1], 0.988), (angles[-1], 0.95)]
+            columns = columns[:-1] + [(angles[-1] - 0.022, 1.0), (angles[-1], 0.984)]
         grid = [[skin(t, a, min(r, c)) for a, c in columns] for t, r in rows]
         n = len(columns)
         faces = [(i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j)
@@ -116,16 +117,16 @@ def mouse(kit, look):
 
     side = [0, 0.08, 0.20, 0.36, 0.56, 0.80, 1.06, 1.32, 1.47]
     middle = math.pi / 2
-    gap = 0.0022
-    patch('mouse-right', eased(0.002, split - 0.0040, 11, start=True), side + [middle - gap], {'back', 'high'}, look['pale'])
-    patch('mouse-left', eased(0.002, split - 0.0040, 11, start=True), [middle + gap] + [math.pi - a for a in reversed(side)],
+    gap = 0.0036
+    patch('mouse-right', eased(0.002, split - seam, 11, start=True), side + [middle - gap], {'back', 'high'}, look['pale'])
+    patch('mouse-left', eased(0.002, split - seam, 11, start=True), [middle + gap] + [math.pi - a for a in reversed(side)],
           {'back', 'low'}, look['pale'])
-    patch('mouse-body', eased(split + 0.0040, 0.99999, 16, end=True), side + [middle] + [math.pi - a for a in reversed(side)],
+    patch('mouse-body', eased(split + seam, 0.99999, 16, end=True), side + [middle] + [math.pi - a for a in reversed(side)],
           {'front'}, look['pale'])
     nose = [skin(0.002, math.pi * k / 14) for k in range(15)]
     Shape(nose, [tuple(reversed(range(15)))]).at(place).add(kit, 'mouse-nose', look['pale'])
     ts = eased(0.01, 0.98, 10, start=True, end=True)
-    inner = [[skin(t, math.pi * k / 10, 0.955) for k in range(11)] for t in ts]
+    inner = [[skin(t, math.pi * k / 10, 0.95) for k in range(11)] for t in ts]
     Shape([p for row in inner for p in row], [(i * 11 + j, i * 11 + j + 1, (i + 1) * 11 + j + 1, (i + 1) * 11 + j)
                                               for i in range(10) for j in range(10)]).at(place).add(kit, 'mouse-inside', look['gap'])
 
@@ -164,8 +165,8 @@ def floppy(kit, look, ink, name, place, plastic, label):
 # ---- cables --------------------------------------------------------------------------------------
 
 def cables(kit, look):
-    grey = kit.material('cord-grey', color=(0.42, 0.395, 0.335), roughness=0.55)
-    black = kit.material('cord-black', color=(0.020, 0.019, 0.018), roughness=0.5)
+    grey = plain(kit, 'cord-grey', color=(0.42, 0.395, 0.335), roughness=0.55)
+    black = plain(kit, 'cord-black', color=(0.020, 0.019, 0.018), roughness=0.5)
 
     def cord(name, material, radius, path, *, boots=(), sides=8, step=0.014):
         shape, unwrap = tube(path, radius, sides=sides, step=step)
@@ -217,7 +218,7 @@ def cables(kit, look):
         (0.600, 1.716, 0.800), (0.602, 1.745, 0.799), (0.606, 1.782, 0.782), (0.608, 1.806, 0.740), (0.596, 1.818, 0.640), (0.540, 1.834, 0.400),
         (0.420, 1.846, 0.200), (0.290, 1.850, 0.125), (0.175, 1.855, 0.145), (0.115, 1.858, 0.225), (0.105, 1.866, 0.272), (0.105, 1.876, 0.2785)],
          boots=[((0.600, 1.716, 0.800), (0.602, 1.745, 0.799), 0.024)])
-    paint = kit.material('white-paint', color=(0.76, 0.70, 0.61), roughness=0.5)
+    paint = plain(kit, 'socket-paint', color=(0.76, 0.70, 0.61), roughness=0.5)
     plate(0.072, 0.116, 0.004, 0.0055, 0.003, corner=3).at(socket - Vector((0, 0.0050, 0))).add(kit, 'socket', paint, density=0.7)
     for i, z in enumerate((0.0215, -0.0215)):
         plate(0.026, 0.024, 0.006, 0.020, 0.003, corner=3, taper=0.001).at(socket + Vector((0, -0.0245, z))).add(

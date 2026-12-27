@@ -119,6 +119,7 @@ Useful to know:
 - **What glows** should be brighter than `bloom.from` in `scene.json`, or it won't spread any light around it. White paint in the sun stays below that.
 - **The computer's screen** lights the desk through `Room`'s `screen` property: its power, from 0 to 1, and its colour. `phosphor()` gives the colour of the active theme.
 - **Costly effects** each have their own setting in `quality.ts`, and `Room`'s `quality` property overrides any of them while the room is open.
+- **Fewer draw calls**: every material of a module is drawn on its own. Those that differ only in colour, roughness, bumps and metalness can become one: give them the same `material['merge']`, as `merged` in `hardware.py` does. The module's browser code then has to read those numbers from each corner, as `parts/hardware.ts` does.
 - **Materials are shared by name.** Two modules may define the same material if every value matches.
 - **A hole or a black patch** usually means faces that point the wrong way.
 - **Dark lines or blotches** along an edge come from faces that continue behind other objects: what is hidden gets baked too, and bleeds into the visible part. End the face where it disappears. The bake also takes anything darker than a twentieth of the lightmap's median for hidden, and fills it in from its surroundings.
@@ -129,6 +130,6 @@ An interactive Blender session, by hand or through an MCP server, is fine for tr
 
 ## Textures you draw yourself
 
-`draw.mjs` next to a `module.py` exports a function that gets the downloaded sources and returns files by name, as `modules/computer/draw.mjs` does. `sources.json` refers to them as `<module>/<file>`, like a downloaded file. Draw the same thing every time: a random number needs a fixed seed.
+`draw.mjs` next to a `module.py` exports a function that gets the downloaded sources and returns files by name, as `modules/computer/draw.mjs` does. `sources.json` refers to them as `<module>/<file>`, like a downloaded file. Draw the same thing every time: a random number needs a fixed seed. The results are kept until `draw.mjs`, `sources.json` or a file named in its `reads` changes, so list every other file it opens there.
 
 Everything printed on the old computer is on one such sheet, laid out in `modules/computer/print.json`. The legends on the keys come from `modules/keyboard/keys.json`.
