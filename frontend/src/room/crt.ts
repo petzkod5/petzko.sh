@@ -2,23 +2,34 @@ import { Vector3, type Texture } from 'three'
 import crt from './crt.json'
 import { fromBlender } from './lighting'
 
-/**
- * What the old monitor shows. At full power, colors come out the way CSS shows them, up to a white
- * of about 245, plus the little light that the room throws on the glass.
- */
+/** What the old monitor shows. */
 export interface Screen {
-  /** From 0, a dead tube, to 1, fully lit. The lamps on the monitor, case and keyboard follow it. */
+  /**
+   * From 0, a dead tube, to 1, fully lit; anything outside is cut off. The lamps on the monitor,
+   * case and keyboard follow it.
+   */
   power: number
-  /** Fills the picture when there is no image. Any CSS color. */
+  /**
+   * Fills the picture when there is no image: `#34f08a`, `rgb(52, 240, 138)`, `hsl(147 86% 57%)` or
+   * a CSS color name. three.js reads it, not the browser, so `var(--x)`, `oklch()` and
+   * `color-mix()` don't work; pass what `getComputedStyle` makes of them.
+   */
   color: string
   /**
-   * Fills the picture instead, 4:3. Its color space and flipY are the caller's, as for any
-   * three.js texture. When its content changes, set `needsUpdate` and call `invalidate`.
+   * Fills the picture instead, 4:3. When its content changes, set `needsUpdate` and call
+   * `invalidate`.
+   *
+   * For a moving picture, leave `colorSpace` as a `CanvasTexture` has it from the start: unset.
+   * The glass then reads it as sRGB, like CSS. With `SRGBColorSpace` it looks the same, but every
+   * update takes the browser many times as long.
    */
   image?: Texture
 }
 
 export const SCREEN_OFF: Screen = { power: 0, color: '#000' }
+
+/** A screen's power, whatever the caller made of it. */
+export const powerOf = ({ power }: Screen) => Math.min(1, Math.max(0, power || 0))
 
 const tilt = (crt.tilt * Math.PI) / 180
 const center = fromBlender(crt.center)
@@ -33,6 +44,12 @@ const normal = new Vector3(0, Math.sin(tilt), Math.cos(tilt))
  * `radius - sqrt(radius² - x² - y²)` for a point x across and y up: 12 mm at the sides, 7 mm at the
  * top and bottom and 20 mm in the corners. Beyond the picture come a few millimetres of black glass,
  * up to `opening`, and then the bezel, which stands 10 mm in front of `center`.
+ *
+ * From afar, the room lights the glass and mirrors itself in it, which shows most in dark colors. As
+ * the camera comes closer than `trueColors.fadeFrom`, that fades from a lit picture. Within
+ * `trueColors.within` nothing of it is left: at full power, everything in the picture then has the
+ * color CSS would give it, to within @ERROR@ of 255 in each channel. With a field of view of 40° or
+ * more, that is before the picture can fill a window of any shape. A dead tube never stops mirroring.
  */
 export const glass = {
   /** The middle of the glass, its foremost point. */
@@ -48,4 +65,6 @@ export const glass = {
   picture: { width: crt.picture[0], height: crt.picture[1], corner: crt.pictureCorner },
   /** All the glass there is to see, measured flat. */
   opening: { width: crt.opening[0], height: crt.opening[1], corner: crt.openingCorner },
+  /** Distances from the camera to `center`. */
+  trueColors: { within: 0.3, fadeFrom: 0.6 },
 }

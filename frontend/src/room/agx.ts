@@ -17,13 +17,13 @@ const mat3 = (m: Matrix3) => `mat3(${m.elements.map((n) => n.toFixed(8)).join(',
 /**
  * GLSL: `vec3 undoAgx(vec3 seen)`, the light that the room's tone mapping turns into a given color,
  * before exposure. AgX washes out strong colors the way film does, which is right for a lamp but
- * not for a picture whose colors are already final. White comes out a little darker, because AgX
- * reaches it only at the brightness of the sun.
+ * not for a picture whose colors are already final. White stops one step short, because AgX takes
+ * endless light to reach it.
  */
 export const UNDO_AGX = /* glsl */ `
 vec3 undoAgx(vec3 seen) {
   vec3 curve = ${mat3(outset.clone().invert())} * pow(max(${mat3(toRec2020)} * seen, 0.0), vec3(1.0 / 2.2));
-  curve = min(curve, 0.96);
+  curve = min(curve, 0.998);
   vec3 x = vec3(0.5);
   float size = 0.25;
   for (int i = 0; i < 12; i++) {

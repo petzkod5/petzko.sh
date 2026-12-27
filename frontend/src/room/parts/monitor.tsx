@@ -6,6 +6,7 @@ import {
   HalfFloatType,
   LinearMipmapLinearFilter,
   MeshPhysicalMaterial,
+  NoColorSpace,
   Vector2,
   WebGLCubeRenderTarget,
   type Scene,
@@ -13,7 +14,7 @@ import {
   type WebGLRenderer,
 } from 'three'
 import { UNDO_AGX } from '../agx'
-import { glass, type Screen } from '../crt'
+import { glass, powerOf, type Screen } from '../crt'
 import { fromBlender, lightMaterial } from '../lighting'
 import type { RoomModule } from '../loadRoom'
 import type { PartProps } from '../Room'
@@ -22,7 +23,7 @@ import { meshesOf, useHardware } from './hardware'
 
 /** The monitor: a tube that can be dark, a plain color or an image, behind glass that mirrors the room. */
 export default function Monitor({ module, screen }: PartProps) {
-  useHardware(module, screen.power)
+  useHardware(module, powerOf(screen))
   const { gl, scene: world, invalidate } = useThree()
   const tube = useMemo(() => createTube(module), [module])
 
@@ -50,9 +51,12 @@ function createTube(module: RoomModule) {
     screenColor: { value: new Color() },
     screenImage: { value: null as Texture | null },
     hasImage: { value: false },
+    imageIsEncoded: { value: false },
     picture: { value: new Vector2(glass.picture.width, glass.picture.height) },
     pictureCorner: { value: glass.picture.corner },
     curvatureCenter: { value: glass.curvatureCenter },
+    glassCenter: { value: glass.center },
+    trueColors: { value: new Vector2(glass.trueColors.within, glass.trueColors.fadeFrom) },
     mirrored: { value: null as Texture | null },
     mirroredFrom: { value: glass.center.clone().addScaledVector(glass.normal, 0.03) },
     probe: { value: fromBlender(scene.probe.position) },
@@ -78,7 +82,12 @@ function createTube(module: RoomModule) {
     // In glTF, V runs downwards.
     patch('vertexShader', 'void main() {', 'varying vec2 vPicture;\nvoid main() {\nvPicture = vec2(uv.x, 1.0 - uv.y);')
     patch('fragmentShader', 'void main() {', `${UNDO_AGX}${SCREEN}\nvoid main() {`)
-    patch('fragmentShader', '#include <color_fragment>', 'diffuseColor.rgb *= mix(0.25, 1.0, insidePicture());')
+    patch('fragmentShader', '#include <color_fragment>', 'diffuseColor.rgb *= mix(0.25, 1.0, insidePicture()) * roomOnGlass();')
+    patch(
+      'fragmentShader',
+      '#include <lights_physical_fragment>',
+      '#include <lights_physical_fragment>\nmaterial.clearcoat *= roomOnGlass();',
+    )
     // Exact, because the smallest error in a mirror shows.
     patch(
       'fragmentShader',
@@ -96,11 +105,13 @@ function createTube(module: RoomModule) {
 
   let mirror: WebGLCubeRenderTarget | undefined
   return {
-    show({ power, color, image }: Screen) {
-      uniforms.power.value = power
+    show(screen: Screen) {
+      const { color, image } = screen
+      uniforms.power.value = powerOf(screen)
       uniforms.screenColor.value.set(color)
       uniforms.screenImage.value = image ?? null
       uniforms.hasImage.value = !!image
+      uniforms.imageIsEncoded.value = image?.colorSpace === NoColorSpace
     },
     mount() {
       for (const mesh of meshes) mesh.material = material as never
@@ -142,9 +153,12 @@ uniform float exposure;
 uniform vec3 screenColor;
 uniform sampler2D screenImage;
 uniform bool hasImage;
+uniform bool imageIsEncoded;
 uniform vec2 picture;
 uniform float pictureCorner;
 uniform vec3 curvatureCenter;
+uniform vec3 glassCenter;
+uniform vec2 trueColors;
 uniform samplerCube mirrored;
 uniform vec3 mirroredFrom;
 uniform vec3 probe;
@@ -160,12 +174,18 @@ float insidePicture() {
   float blur = max(fwidth(edge), 0.0003);
   return 1.0 - smoothstep(-blur, blur, edge);
 }
+/** How much of the room's light the glass shows: none to an eye right in front of a lit picture. */
+float roomOnGlass() {
+  return mix(1.0, smoothstep(trueColors.x, trueColors.y, distance(cameraPosition, glassCenter)), power);
+}
 vec3 screenLight() {
   if (power == 0.0) return vec3(0.0);
-  vec3 light = hasImage ? texture2D(screenImage, vPicture).rgb : screenColor;
+  vec4 image = texture2D(screenImage, vPicture);
+  if (imageIsEncoded) image = sRGBTransferEOTF(image);
+  vec3 light = hasImage ? image.rgb : screenColor;
   // Electrons reach the corners at an angle, and some light spreads through the glass at the edge.
   vec2 off = vPicture * 2.0 - 1.0;
-  light *= 1.0 - 0.10 * dot(off, off) * 0.5;
+  light *= 1.0 - 0.05 * dot(off, off) * roomOnGlass();
   float spill = 0.05 * exp(-max(toEdge(), 0.0) / 0.0015);
   return undoAgx(power * mix(screenColor * spill, light, insidePicture())) / exposure;
 }
