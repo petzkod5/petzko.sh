@@ -27,6 +27,21 @@ function recordFiles(page: Page) {
   return files
 }
 
+/** How bright part of the room's picture is on average, from 0 to 255. */
+async function brightness(page: Page, picture: Buffer, [x, y, width, height]: [number, number, number, number]) {
+  return page.evaluate(
+    async ({ base64, x, y, width, height }) => {
+      const file = new Blob([Uint8Array.from(atob(base64), (byte) => byte.charCodeAt(0))])
+      const image = await createImageBitmap(file, x, y, width, height)
+      const pen = new OffscreenCanvas(width, height).getContext('2d')!
+      pen.drawImage(image, 0, 0)
+      const colors = pen.getImageData(0, 0, width, height).data.filter((_, i) => i % 4 < 3)
+      return colors.reduce((sum, color) => sum + color, 0) / colors.length
+    },
+    { base64: picture.toString('base64'), x, y, width, height },
+  )
+}
+
 const assets = path.join(import.meta.dirname, '../src/room/assets')
 
 /** What the room is built from, which is what must be there. The assets can't tell what they lack. */
@@ -92,6 +107,19 @@ test.describe('switched on', () => {
       )
     await terminal.expectExperience('terminal')
     await terminal.expectReady()
+  })
+
+  test('the sun lights the room, and the furniture casts shadows', async ({ page }) => {
+    await page.goto(PREVIEW)
+    await expectShown(page)
+    const picture = await room(page).screenshot()
+    // All of the bare wall at the left edge would be in the sun, but the desk shades the lower part.
+    const sunlit = await brightness(page, picture, [0, 88, 4, 16])
+    const shade = await brightness(page, picture, [2, 142, 14, 5])
+    const window = await brightness(page, picture, [255, 40, 40, 40])
+    expect(shade, 'the shade is not black').toBeGreaterThan(30)
+    expect(sunlit, 'the sun is clearly brighter than the shade').toBeGreaterThan(1.2 * shade)
+    expect(window, 'the window is the brightest').toBeGreaterThan(sunlit)
   })
 
   test('phones get their own, smaller files', async ({ page }) => {
