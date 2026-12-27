@@ -14,6 +14,7 @@ LIGHTMAP = 1024
 POT = (-0.76, 1.36)
 TRAILER = (1.045, 1.768, 1.58)  # on the right end of the shelf
 KINDS = 16
+SEEN_CLOSE = 1.38  # the trailing leaves below this height are the nearest to someone at the desk
 
 
 def build(kit, scene):
@@ -252,26 +253,33 @@ def small_leaf(leaves, name, point, along, turn_, size, rng):
     top = np.cross(across, ahead)
     tilt = rng.uniform(-0.5, 0.5)
     across, top = math.cos(tilt) * across + math.sin(tilt) * top, math.cos(tilt) * top - math.sin(tilt) * across
-    t = np.array([0, 0.09, 0.29, 0.55, 0.80, 1.0])
-    half = size * np.array([0, 0.26, 0.41, 0.35, 0.17, 0])
+    if point[2] < SEEN_CLOSE:
+        t = np.array([0, 0.035, 0.09, 0.18, 0.30, 0.44, 0.59, 0.74, 0.88, 1.0])
+        half = size * np.array([0, 0.17, 0.28, 0.375, 0.41, 0.39, 0.315, 0.21, 0.095, 0])
+        heart = 0.10 * np.exp(-(t[1:-1] / 0.10) ** 2)
+    else:
+        t = np.array([0, 0.09, 0.29, 0.55, 0.80, 1.0])
+        half = size * np.array([0, 0.26, 0.41, 0.35, 0.17, 0])
+        heart = np.array([0.09, 0, 0, 0])
     u = np.array([-1, 0, 1.0])
     droop = -size * 0.30 * t ** 2
     lift = np.abs(u)[None] * half[:, None] * rng.uniform(0.15, 0.5) + droop[:, None]
     start = point + ahead * size * 0.28
     points = start + (t * size)[:, None, None] * ahead + (u[None] * half[:, None])[..., None] * across + lift[..., None] * top
-    points[1, ::2] -= 0.09 * size * ahead  # heart-shaped where the stem is
+    points[1:-1, ::2] -= heart[:, None, None] * size * ahead  # heart-shaped where the stem is
     leaves.count += 1
     flat = np.dstack([u[None] * half[:, None], (t * size)[:, None] * np.ones(3)[None]])
     form = forms.grid(points, uv=flat)
     a, b, c = (form.vertices[form.faces[2][k]] for k in range(3))
     form = forms.grid(points, uv=flat, flip=np.cross(b - a, c - a) @ top < 0)
     # The first and last row are one point each.
-    same = np.concatenate([[0, 0, 0], np.arange(1, 13), [13, 13, 13]])
+    last = 3 * (len(t) - 1)
+    same = np.concatenate([[0, 0, 0], np.arange(1, last - 2), [last - 2] * 3])
     faces, uvs = [], []
     for face, corners in zip(form.faces, form.uvs):
         kept = {int(same[v]): uv for v, uv in zip(face, corners)}
         faces.append(tuple(kept))
         uvs.append(list(kept.values()))
-    ends = np.r_[1, 3:15, 16]
+    ends = np.r_[1, 3:last, last + 1]
     across_, along_ = np.broadcast_arrays(0.5 + 0.5 * u[None], t[:, None])
     leaves.add(name, forms.Form(form.vertices[ends], faces, uvs), 'vine', (across_.ravel()[ends], along_.ravel()[ends]), sharp=180, density=1.4)
