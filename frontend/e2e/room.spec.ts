@@ -94,6 +94,13 @@ test.describe('switched on', () => {
       page.addInitScript(() => {
         HTMLCanvasElement.prototype.getContext = () => null
       }),
+    // Only drawing a frame copies one buffer to another; loading the room doesn't.
+    'a frame cannot be drawn': (page) =>
+      page.addInitScript(() => {
+        WebGL2RenderingContext.prototype.blitFramebuffer = () => {
+          throw new Error('Drawing failed')
+        }
+      }),
   }
   for (const [name, arrange] of Object.entries(failures)) {
     test(`the terminal opens when ${name}`, async ({ page, terminal }) => {

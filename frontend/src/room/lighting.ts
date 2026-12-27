@@ -74,9 +74,9 @@ float throughWindow(vec3 point, vec3 towards) {
 // Shadows blur with the distance to whatever casts them, by as much as the window's edges do. Each
 // sample is compared with the plane of the surface, or in sun this low flat things shade themselves.
 const SOFT_SHADOW = /* glsl */ `
-vec2 spread(int i, float count, float turn) {
+vec2 spoke(int i, float turn) {
   float angle = turn + 2.4 * float(i);
-  return sqrt((float(i) + 0.5) / count) * vec2(cos(angle), sin(angle));
+  return vec2(cos(angle), sin(angle));
 }
 float softShadow(sampler2D map, vec3 at, vec3 normal) {
   if (any(lessThan(at, vec3(0.0))) || any(greaterThan(at, vec3(1.0)))) return 1.0;
@@ -89,7 +89,8 @@ float softShadow(sampler2D map, vec3 at, vec3 normal) {
   at.z -= 0.0005 + 0.75 * dot(abs(slope), 1.0 / vec2(textureSize(map, 0)));
   float found = 0.0, depth = 0.0;
   for (int i = 0; i < 8; i++) {
-    vec2 off = spread(i, 8.0, turn) * 0.06 / size.xy;
+    // Closest together in the middle: most shadows blur much less than the widest ones.
+    vec2 off = pow(float(i) / 7.0, 1.5) * spoke(i, turn) * 0.06 / size.xy;
     float hit = textureLod(map, at.xy + off, 0.0).r - dot(slope, off);
     if (hit < at.z) { found += 1.0; depth += hit; }
   }
@@ -97,7 +98,7 @@ float softShadow(sampler2D map, vec3 at, vec3 normal) {
   vec2 blur = (0.004 + 0.013 * size.z * (at.z - depth / found)) / size.xy;
   float light = 0.0;
   for (int i = 0; i < 16; i++) {
-    vec2 off = spread(i, 16.0, turn) * blur;
+    vec2 off = sqrt((float(i) + 0.5) / 16.0) * spoke(i, turn) * blur;
     light += step(at.z, textureLod(map, at.xy + off, 0.0).r - dot(slope, off));
   }
   return light / 16.0;
