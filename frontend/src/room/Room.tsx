@@ -226,7 +226,7 @@ function Furnished({ room, quality, onCompiled, onReady, onError }: FurnishedPro
   return (
     <>
       <Sun shadows={quality.shadows} />
-      {quality.dust > 0 && <Dust count={quality.dust} />}
+      <Dust count={quality.dust} />
       <Sky map={room.sky} />
       {room.modules.map((module) => {
         const Part = parts[module.name]

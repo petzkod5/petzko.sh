@@ -1,7 +1,8 @@
 import { useFrame } from '@react-three/fiber'
-import { useMemo, useRef } from 'react'
-import { AdditiveBlending, type ShaderMaterial } from 'three'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { AdditiveBlending, BufferAttribute, BufferGeometry, type ShaderMaterial } from 'three'
 import { beam, THROUGH_WINDOW } from './lighting'
+import { QUALITY } from './quality'
 import scene from './scene.json'
 
 const vertexShader = /* glsl */ `
@@ -36,17 +37,23 @@ void main() {
 }
 `
 
+/** There are always this many, so that changing how many are drawn costs nothing. */
+const MOST = Math.max(QUALITY.desktop.dust, QUALITY.phone.dust)
+
 /** Specks of dust that drift through the sun. They only move while something else has the room redrawn. */
 export function Dust({ count }: { count: number }) {
   const material = useRef<ShaderMaterial>(null)
   // Evenly spread without a pattern, and the same every time.
-  const places = useMemo(() => {
-    const places = new Float32Array(count * 3)
+  const geometry = useMemo(() => {
+    const places = new Float32Array(MOST * 3)
     for (let i = 0; i < places.length; i++) {
       places[i] = (0.5 + (Math.floor(i / 3) + 1) * [0.8191725, 0.6710436, 0.5497005][i % 3]) % 1
     }
-    return places
-  }, [count])
+    return new BufferGeometry().setAttribute('position', new BufferAttribute(places, 3))
+  }, [])
+  useLayoutEffect(() => geometry.setDrawRange(0, count), [geometry, count])
+  // Left to React Three Fiber, its buffer would stay on the graphics card.
+  useEffect(() => () => geometry.dispose(), [geometry])
   const uniforms = useMemo(
     () => ({
       time: { value: 0 },
@@ -62,10 +69,7 @@ export function Dust({ count }: { count: number }) {
     pixels.value = gl.domElement.height / 2
   })
   return (
-    <points key={count} frustumCulled={false}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[places, 3]} />
-      </bufferGeometry>
+    <points geometry={geometry} visible={count > 0} frustumCulled={false}>
       <shaderMaterial
         ref={material}
         uniforms={uniforms}
