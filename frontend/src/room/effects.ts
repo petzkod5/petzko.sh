@@ -248,7 +248,6 @@ export class RoomEffects {
   private bloom: Glow
   private final: EffectPass
   private contact: ContactShade
-  private compiled = false
 
   constructor(
     private gl: WebGLRenderer,
@@ -309,12 +308,9 @@ export class RoomEffects {
     waiting.push(compile(this.world), ...[shafts.march, bloom.luminancePass, contact.pass].map(compilePass))
     gl.setRenderTarget(null)
     await Promise.all(waiting)
-    this.compiled = true
   }
 
-  /** Draw a frame, or nothing before `compile` is done. */
   render(delta: number) {
-    if (!this.compiled) return
     if (this.contact.moved()) {
       this.contact.render(this.gl)
       this.gl.shadowMap.needsUpdate = true

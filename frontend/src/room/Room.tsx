@@ -73,13 +73,16 @@ interface Props {
 export default function Room({ profile, view, screen, quality, onReady, onError }: Props) {
   const [shown, setShown] = useState(false)
   const [dpr, setDpr] = useState(1)
+  const [compiled, setCompiled] = useState(false)
   return (
     <Boundary onError={onError}>
       <Canvas
         aria-hidden
         style={{ opacity: shown ? 1 : 0, transition: 'opacity 600ms ease-out' }}
         dpr={dpr}
-        frameloop="demand"
+        // Until every shader is compiled, no part may draw: that would compile them one by one, and
+        // freeze the page.
+        frameloop={compiled ? 'demand' : 'never'}
         // The plainest kind keeps distances, which lighting.ts blurs the shadows by.
         shadows={{ type: BasicShadowMap }}
         // effects.ts draws the room, smooths it and maps its tones. The canvas only gets the result.
@@ -92,6 +95,7 @@ export default function Room({ profile, view, screen, quality, onReady, onError 
           screen={screen}
           quality={{ ...QUALITY[profile], ...quality }}
           onPixelRatio={setDpr}
+          onCompiled={() => setCompiled(true)}
           onReady={() => {
             setShown(true)
             onReady?.()
@@ -117,9 +121,9 @@ class Boundary extends Component<Pick<Props, 'onError'> & { children: ReactNode 
   }
 }
 
-type ContentsProps = Props & { quality: Quality; onPixelRatio: (ratio: number) => void }
+type ContentsProps = Props & { quality: Quality; onPixelRatio: (ratio: number) => void; onCompiled: () => void }
 
-function Contents({ profile, view, screen, quality, onPixelRatio, onReady, onError }: ContentsProps) {
+function Contents({ profile, view, screen, quality, onPixelRatio, onCompiled, onReady, onError }: ContentsProps) {
   const gl = useThree((state) => state.gl)
   const [room, setRoom] = useState<LoadedRoom>()
   const callbacks = useRef({ onReady, onError })
@@ -160,6 +164,7 @@ function Contents({ profile, view, screen, quality, onPixelRatio, onReady, onErr
         <Furnished
           room={room}
           quality={quality}
+          onCompiled={onCompiled}
           onReady={() => !failed.current && callbacks.current.onReady?.()}
           onError={fail}
         />
@@ -168,12 +173,13 @@ function Contents({ profile, view, screen, quality, onPixelRatio, onReady, onErr
   )
 }
 
-type FurnishedProps = { room: LoadedRoom; quality: Quality } & Required<Pick<Props, 'onReady' | 'onError'>>
+type FurnishedProps = { room: LoadedRoom; quality: Quality; onCompiled: () => void } & Required<Pick<Props, 'onReady' | 'onError'>>
 
 /** The room once every file has arrived. */
-function Furnished({ room, quality, onReady, onError }: FurnishedProps) {
+function Furnished({ room, quality, onCompiled, onReady, onError }: FurnishedProps) {
   const { gl, scene: world, camera, invalidate, size, viewport } = useThree()
   const effects = useRef<RoomEffects>(null)
+  const drawn = useRef(false)
 
   useEffect(() => {
     world.environment = room.reflections
@@ -184,11 +190,7 @@ function Furnished({ room, quality, onReady, onError }: FurnishedProps) {
       effects.current = made = new RoomEffects(gl, world, camera as PerspectiveCamera)
       made.set(quality)
       // Compile first, without blocking the page, so the first frame is complete and on time.
-      made.compile().then(() => {
-        if (!open) return
-        invalidate()
-        requestAnimationFrame(() => requestAnimationFrame(() => open && onReady()))
-      }, onError)
+      made.compile().then(() => open && onCompiled(), onError)
     } catch (error) {
       onError(error)
     }
@@ -198,7 +200,7 @@ function Furnished({ room, quality, onReady, onError }: FurnishedProps) {
       made?.dispose()
       world.environment = null
     }
-  }, [room, gl, world, camera, invalidate])
+  }, [room, gl, world, camera])
 
   useEffect(() => {
     effects.current?.resize()
@@ -213,6 +215,8 @@ function Furnished({ room, quality, onReady, onError }: FurnishedProps) {
   useFrame((_, delta) => {
     try {
       effects.current?.render(delta)
+      if (!drawn.current) requestAnimationFrame(() => effects.current && onReady())
+      drawn.current = true
     } catch (error) {
       effects.current = null
       onError(error)

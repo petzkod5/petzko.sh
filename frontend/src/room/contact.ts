@@ -55,7 +55,7 @@ void main() {
     }
     left += max(slice, 0.0) / float(SLICES);
   }
-  // A little deeper than that, because the light it leaves has also bounced off a darker floor.
+  // Deeper than that, because the light it leaves has also bounced off a darker floor.
   gl_FragColor = vec4(vec3(pow(left, 2.2)), 1.0);
 }
 `
