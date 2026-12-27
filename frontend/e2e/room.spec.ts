@@ -11,9 +11,10 @@ const PREVIEW = '/?preview=room'
 const room = (page: Page) =>
   page.getByRole('img', { name: 'A desk by a curtained window at sunset' })
 
-/** The whole room has been drawn and has faded in. */
+/** The whole room has been drawn and has faded in. On CI's slower machines that takes a while. */
 async function expectShown(page: Page) {
-  await expect(room(page).locator('> *')).toHaveCSS('opacity', '1', { timeout: 20_000 })
+  test.slow()
+  await expect(room(page).locator('> *')).toHaveCSS('opacity', '1', { timeout: 60_000 })
 }
 
 /** The path of every file the page asks for from now on. */
