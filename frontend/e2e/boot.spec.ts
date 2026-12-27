@@ -1,0 +1,94 @@
+import type { Page } from '@playwright/test'
+import { expect, test } from './support/fixtures'
+import { freezeTime } from './support/terminal'
+
+test.use({ contextOptions: { reducedMotion: 'no-preference' } })
+
+test.describe('with time under control', () => {
+  test.beforeEach(async ({ page, terminal }) => {
+    await freezeTime(page)
+    await page.goto('/')
+    await expect(terminal.splash).toBeVisible()
+  })
+
+  test('the splash plays, the terminal builds, then takes input', async ({ page, terminal }) => {
+    await page.clock.runFor(1000)
+    await expect(terminal.splash).toContainText('PETZKO BIOS')
+
+    await page.clock.runFor(2500)
+    await expect(terminal.splash).toContainText('Welcome to petzko.sh')
+
+    // The splash holds for five seconds in all...
+    await page.clock.runFor(1499)
+    await expect(terminal.splash).toBeVisible()
+    await page.clock.runFor(1)
+    await expect(terminal.footer).toContainText('constructing…')
+    await expect(terminal.splash).toBeHidden()
+
+    // ...and the build animation for 1.8 more.
+    await page.clock.runFor(1799)
+    await expect(terminal.footer).toContainText('constructing…')
+    await page.clock.runFor(1)
+    await expect(terminal.footer).not.toContainText('constructing…')
+    await terminal.expectReady()
+    await terminal.expectHome()
+    await terminal.press('a')
+    await terminal.expectSection('about')
+  })
+
+  test('input in the first moments does not skip', async ({ page, terminal }) => {
+    await page.clock.runFor(1499)
+    await terminal.press('x')
+    await page.mouse.click(400, 300)
+    // Had either one skipped, the skip hint could no longer appear.
+    await page.clock.runFor(1)
+    await expect(page.getByText('press any key to skip')).toBeVisible()
+    await expect(terminal.splash).toBeVisible()
+  })
+
+  const skips = {
+    'a key press': (page: Page) => page.keyboard.press('a'),
+    'a click anywhere': (page: Page) => page.mouse.click(400, 300),
+    'the skip button': (page: Page) =>
+      page.getByRole('button', { name: 'Skip boot sequence' }).click(),
+  }
+  for (const [name, skip] of Object.entries(skips)) {
+    test(`${name} skips to the terminal`, async ({ page, terminal }) => {
+      await page.clock.runFor(1500)
+      await expect(page.getByText('press any key to skip')).toBeVisible()
+      await skip(page)
+      await terminal.expectReady()
+      await expect(terminal.splash).toBeHidden()
+      // The skipping key is also the "about" shortcut; it must only skip.
+      await terminal.expectHome()
+      await terminal.press('p')
+      await terminal.expectSection('portfolio')
+    })
+  }
+})
+
+test('the boot runs in real time', async ({ page, terminal }) => {
+  const elapsed = () => page.evaluate(() => performance.now())
+
+  await page.goto('/')
+  await expect(terminal.splash).toContainText('PETZKO BIOS')
+  await expect(terminal.splash).toContainText('Welcome to petzko.sh')
+  await expect(terminal.footer).toContainText('constructing…', { timeout: 10_000 })
+  expect(await elapsed()).toBeGreaterThanOrEqual(5000)
+  await terminal.expectReady()
+  expect(await elapsed()).toBeGreaterThanOrEqual(6800)
+  await terminal.expectHome()
+})
+
+test.describe('with reduced motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } })
+
+  test('the terminal opens at once, with no splash', async ({ page, terminal }) => {
+    // Time never moves, so nothing that waits on a timer can have happened.
+    await freezeTime(page)
+    await page.goto('/')
+    await terminal.expectReady()
+    await terminal.expectHome()
+    await expect(terminal.splash).toBeHidden()
+  })
+})
