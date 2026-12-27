@@ -60,7 +60,7 @@ interface Props {
   screen?: Screen
   /** Overrides what the profile spends on looks. It may change at any time. */
   quality?: Partial<Quality>
-  /** The complete room has been drawn. */
+  /** The complete room has been drawn. Another profile is another room. */
   onReady?: () => void
   /** The room can't be shown, or stopped working. */
   onError?: (error: unknown) => void
@@ -90,12 +90,14 @@ export default function Room({ profile, view, screen, quality, onReady, onError 
         gl={{ powerPreference: 'high-performance', alpha: false, antialias: false, depth: false }}
       >
         <Contents
+          // Another profile starts over, so that the old room is never drawn once its files are gone.
+          key={profile}
           profile={profile}
           view={view}
           screen={screen}
           quality={{ ...QUALITY[profile], ...quality }}
           onPixelRatio={setDpr}
-          onCompiled={() => setCompiled(true)}
+          onCompiled={setCompiled}
           onReady={() => {
             setShown(true)
             onReady?.()
@@ -121,7 +123,7 @@ class Boundary extends Component<Pick<Props, 'onError'> & { children: ReactNode 
   }
 }
 
-type ContentsProps = Props & { quality: Quality; onPixelRatio: (ratio: number) => void; onCompiled: () => void }
+type ContentsProps = Props & { quality: Quality; onPixelRatio: (ratio: number) => void; onCompiled: (compiled: boolean) => void }
 
 function Contents({ profile, view, screen, quality, onPixelRatio, onCompiled, onReady, onError }: ContentsProps) {
   const gl = useThree((state) => state.gl)
@@ -151,6 +153,7 @@ function Contents({ profile, view, screen, quality, onPixelRatio, onCompiled, on
       open = false
       gl.domElement.removeEventListener('webglcontextlost', lost)
       setRoom(undefined)
+      onCompiled(false)
       loading.dispose()
     }
   }, [gl, profile])
@@ -164,7 +167,7 @@ function Contents({ profile, view, screen, quality, onPixelRatio, onCompiled, on
         <Furnished
           room={room}
           quality={quality}
-          onCompiled={onCompiled}
+          onCompiled={() => onCompiled(true)}
           onReady={() => !failed.current && callbacks.current.onReady?.()}
           onError={fail}
         />
@@ -226,7 +229,7 @@ function Furnished({ room, quality, onCompiled, onReady, onError }: FurnishedPro
   return (
     <>
       <Sun shadows={quality.shadows} />
-      {quality.dust > 0 && <Dust count={quality.dust} />}
+      <Dust count={quality.dust} />
       <Sky map={room.sky} />
       {room.modules.map((module) => {
         const Part = parts[module.name]
@@ -282,6 +285,15 @@ function ScreenGlow({ power = 0, color = 'black' }: Partial<Screen>) {
 /** Draws as many pixels as the quality allows. */
 function Resolution({ quality, onChange }: { quality: Quality; onChange: (ratio: number) => void }) {
   const { width, height } = useThree((state) => state.size)
+  // It changes without a resize when the window moves to another screen.
+  const [screenRatio, setScreenRatio] = useState(window.devicePixelRatio)
+  useEffect(() => {
+    // This only tells when the ratio stops being the current one, so each needs its own.
+    const current = matchMedia(`(resolution: ${screenRatio}dppx)`)
+    const update = () => setScreenRatio(window.devicePixelRatio)
+    current.addEventListener('change', update)
+    return () => current.removeEventListener('change', update)
+  }, [screenRatio])
   const ratio = width && height ? pixelRatio(quality, width, height) : 1
   useLayoutEffect(() => onChange(ratio), [ratio])
   return null

@@ -17,7 +17,7 @@ export interface Quality {
   antialias: number
   /** The glow around whatever is truly bright. */
   bloom: boolean
-  /** Specks of dust in the sun. */
+  /** Specks of dust in the sun, up to as many as on the desktop. */
   dust: number
   /** The width of the sun's shadow map. It is only redrawn when something moves. */
   shadows: number
