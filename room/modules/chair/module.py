@@ -28,7 +28,6 @@ def build(kit, scene):
         fabric=kit.material('chair-fabric', texture='upholstery', color=(0.90, 0.96, 1), roughness=1, normal=0.6),
         chrome=kit.material('chair-chrome', color=(0.62, 0.61, 0.60), roughness=0.22, metalness=1),
         net=kit.material('chair-net', color=(0.03, 0.03, 0.032), roughness=0.6),
-        shade=kit.material('chair-shade', color=(0, 0, 0), roughness=1),
     )
 
     def add(name, form, material, **options):
@@ -43,21 +42,12 @@ def build(kit, scene):
     head, head_net = headrest(add)
     seat += frame + head
     nets += head_net
-    # A disc on the floor to hold the chair's shadow, finest around the castors.
-    t = np.arange(90) * 2 * math.pi / 90
-    t = t - 0.62 / 5 * np.sin(5 * (t - math.pi / 2))
-    shade = add('shade', forms.grid([np.stack([r * np.cos(t), r * np.sin(t), np.full(90, 0.0006)], 1) for r in (
-        0, 0.05, 0.1, 0.15, 0.2, 0.24, 0.265, 0.28, 0.291, 0.301, 0.311, 0.321, 0.331, 0.342, 0.356, 0.375, 0.41, 0.47, 0.56)],
-        around=True), 'shade')
-    base, seat, nets, shade = (forms.join(kit, *parts) for parts in (
-        ('chair-base-mesh', base), ('chair-seat-mesh', seat), ('chair-net-mesh', nets), ('chair-shade-mesh', [shade])))
-    if shade.data.polygons[0].normal.z < 0:
-        shade.data.flip_normals()
-    forms.occlude([base, seat, nets, shade], [base, seat], 0.5)
+    base, seat, nets = (forms.join(kit, *parts) for parts in (
+        ('chair-base-mesh', base), ('chair-seat-mesh', seat), ('chair-net-mesh', nets)))
+    forms.occlude([base, seat, nets], [base, seat], 0.5)
 
     chair = forms.pivot(kit, 'chair', at=(*STANDS, RUG), turn=TURNED)
     base.parent = forms.pivot(kit, 'chair-base', chair)
-    shade.parent = chair
     seat.parent = nets.parent = forms.pivot(kit, 'chair-seat', chair, turn=SEAT_TURNED)
 
 

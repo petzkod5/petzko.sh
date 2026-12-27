@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react'
-import { DoubleSide, Mesh, ShaderMaterial, type MeshStandardMaterial } from 'three'
+import { DoubleSide, Mesh, type MeshStandardMaterial } from 'three'
 import { extend, shineThrough, swap } from '../extend'
 import type { PartProps } from '../Room'
 
@@ -21,7 +21,7 @@ float threads(vec2 at, out float hole) {
 }
 `
 
-/** The chair: every part shaded by the others, a mesh to see through, and a soft shadow on the floor. */
+/** The chair: every part shaded by the others, and a mesh to see through. */
 export default function Chair({ module }: PartProps) {
   useLayoutEffect(() => {
     const undo: (() => void)[] = []
@@ -29,12 +29,9 @@ export default function Chair({ module }: PartProps) {
     module.object.traverse((node) => {
       if (!(node instanceof Mesh)) return
       const material = node.material as MeshStandardMaterial
-      if (material.name === 'chair-shade') undo.push(floorShade(node))
-      else {
-        if (!done.has(material)) undo.push(material.name === 'chair-net' ? net(material) : occluded(material))
-        done.add(material)
-        if (material.name === 'chair-net') node.renderOrder = 1 // in front of the curtain, from anywhere in the room
-      }
+      if (!done.has(material)) undo.push(material.name === 'chair-net' ? net(material) : occluded(material))
+      done.add(material)
+      if (material.name === 'chair-net') node.renderOrder = 1 // in front of the curtain, from anywhere in the room
     })
     return () => undo.forEach((change) => change())
   }, [module])
@@ -113,36 +110,5 @@ function net(material: MeshStandardMaterial) {
   return () => {
     undo()
     Object.assign(material, { transparent, depthWrite, side })
-  }
-}
-
-/** What the chair takes from the light on the floor under it. It rolls along, so no lightmap can hold it. */
-function floorShade(mesh: Mesh) {
-  const flat = mesh.material
-  const material = new ShaderMaterial({
-    vertexShader: /* glsl */ `
-      attribute vec2 uv1;
-      varying float vOpen;
-      void main() {
-        vOpen = uv1.x;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }`,
-    fragmentShader: /* glsl */ `
-      varying float vOpen;
-      void main() {
-        gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0 - pow(min(vOpen * 1.03, 1.0), 1.7));
-      }`,
-    transparent: true,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -4,
-  })
-  mesh.material = material
-  mesh.castShadow = false
-  mesh.renderOrder = -1
-  return () => {
-    mesh.material = flat
-    material.dispose()
   }
 }

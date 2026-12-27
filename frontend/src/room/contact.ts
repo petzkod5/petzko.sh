@@ -35,7 +35,7 @@ uniform float perMetre;
 varying vec2 vUv;
 float share(float h, float r) { return h * h / (h * h + r * r); }
 void main() {
-  const int SLICES = 20, STEPS = 10;
+  const int SLICES = 32, STEPS = 10;
   float left = 0.0;
   for (int i = 0; i < SLICES; i++) {
     float angle = 6.2832 * float(i) / float(SLICES);
@@ -56,7 +56,7 @@ void main() {
     left += max(slice, 0.0) / float(SLICES);
   }
   // Deeper than that, because the light it leaves has also bounced off a darker floor.
-  gl_FragColor = vec4(vec3(pow(left, 2.2)), 1.0);
+  gl_FragColor = vec4(vec3(pow(left, 2.8)), 1.0);
 }
 `
 
@@ -116,13 +116,15 @@ export class ContactShade {
     const middle = bounds.getCenter(new Vector3())
     const size = bounds.getSize(new Vector3())
     const width = Math.max(size.x, size.z) + 2 * REACH
+    // On a rug, they stand a little above the floor. Measured from there, their feet would hover.
+    const ground = bounds.min.y < 0.02 ? bounds.min.y : 0
 
     const { camera, world } = this
     camera.left = camera.bottom = -width / 2
     camera.right = camera.top = width / 2
     camera.near = 0
     camera.far = HEIGHT
-    camera.position.set(middle.x, 0, middle.z)
+    camera.position.set(middle.x, ground, middle.z)
     camera.lookAt(middle.x, 1, middle.z)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
