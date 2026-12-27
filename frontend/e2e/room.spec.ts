@@ -11,10 +11,13 @@ const PREVIEW = '/?preview=room'
 const room = (page: Page) =>
   page.getByRole('img', { name: 'A desk by a curtained window at sunset' })
 
-/** The whole room has been drawn and has faded in. On CI's slower machines that takes a while. */
+/** Loading and drawing the whole room takes a while on CI's slower machines. */
+const patiently = { timeout: 60_000 }
+
+/** The whole room has been drawn and has faded in. */
 async function expectShown(page: Page) {
   test.slow()
-  await expect(room(page).locator('> *')).toHaveCSS('opacity', '1', { timeout: 60_000 })
+  await expect(room(page).locator('> *')).toHaveCSS('opacity', '1', patiently)
 }
 
 /** The path of every file the page asks for from now on. */
@@ -104,9 +107,10 @@ test.describe('switched on', () => {
   }
   for (const [name, arrange] of Object.entries(failures)) {
     test(`the terminal opens when ${name}`, async ({ page, terminal }) => {
+      test.slow()
       await arrange(page)
       await page.goto(PREVIEW)
-      await terminal.expectExperience('terminal')
+      await terminal.expectExperience('terminal', patiently)
       await terminal.expectReady()
       await terminal.expectHome()
     })
