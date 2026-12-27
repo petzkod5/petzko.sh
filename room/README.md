@@ -113,9 +113,11 @@ Useful to know:
 
 - **Things that move** take `baked=False`. They are exported as separate objects under their own name, lit live, and leave no shadow in the lightmaps. Instead they shade the floor under them live, unless their mesh has `castShadow` off. That shade follows when they move, appear or disappear, but not when only their geometry is swapped.
 - **Behaviour** goes in `parts/<name>.tsx`, a component that gets the loaded module. `curtain.tsx` replaces a material this way.
+- **The standing views** are in `scene.json`: `landscape` and `portrait`. Each has a field of view for one shape of window, `aspect`. Narrower windows see more above and below it, so that nothing at the sides is cut off. Upright windows all see the same width.
 - **Rendering is on demand.** Anything that animates has to call React Three Fiber's `invalidate`. The sun's shadows are only redrawn when something with `baked=False` moves.
 - **Things that the browser hides or recolours** go in a module of their own with `CHANGES = True`. They get a lightmap like anything else, but leave no shadow and no colour in those of other modules. `belts` does this.
 - **A picture that isn't a texture**: a material with `material['picture'] = 'file.avif'` shows that file from `../frontend/src/room`, as the poster does.
+- **Texture options** in `sources.json`, next to `size`: `part`, such as `[1, 0.5]`, keeps only that share of the image's width and height, for things too small to show all of it. The material's `tile` is then a width and a height. `fine` ships the color without the square blocks that show right in front of the camera, at about four times the bytes. Only the desk needs that.
 - **What glows** should be brighter than `bloom.from` in `scene.json`, or it won't spread any light around it. White paint in the sun stays below that.
 - **The computer's screen** lights the desk through `Room`'s `screen` property: its power, from 0 to 1, and its colour. `phosphor()` gives the colour of the active theme.
 - **Costly effects** each have their own setting in `quality.ts`, and `Room`'s `quality` property overrides any of them while the room is open.

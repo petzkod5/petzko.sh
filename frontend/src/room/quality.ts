@@ -21,6 +21,8 @@ export interface Quality {
   dust: number
   /** The width of the sun's shadow map. It is only redrawn when something moves. */
   shadows: number
+  /** How smooth the soft edges of those shadows are, from 8 to 48. */
+  shadowSamples: number
 }
 
 export const QUALITY: Record<Profile, Quality> = {
@@ -33,6 +35,7 @@ export const QUALITY: Record<Profile, Quality> = {
     bloom: true,
     dust: 160,
     shadows: 1024,
+    shadowSamples: 40,
   },
   phone: {
     shafts: 4,
@@ -43,6 +46,7 @@ export const QUALITY: Record<Profile, Quality> = {
     bloom: true,
     dust: 60,
     shadows: 512,
+    shadowSamples: 20,
   },
 }
 

@@ -32,15 +32,18 @@ export interface View {
   target: number[]
   fov: number
   /**
-   * The shape of window, width over height, that `fov` was chosen for. A narrower one sees more
-   * above and below, so that what stands at the sides stays in the picture.
+   * The shape of window, width over height, that `fov` was chosen for. Narrower ones see more above
+   * and below, so that nothing at the sides is cut off. Wider ones see more at the sides, but an
+   * upright window always sees the same width.
    */
   aspect?: number
 }
 
 /** The vertical field of view that shows a view in a window of any shape. */
-export function fitFov({ fov, aspect = 0 }: View, width: number, height: number) {
-  const half = Math.tan((fov * Math.PI) / 360) * Math.max(1, (aspect * height) / (width || 1))
+export function fitFov({ fov, aspect }: View, width: number, height: number) {
+  if (!aspect || !width || !height) return fov
+  const taller = (aspect * height) / width
+  const half = Math.tan((fov * Math.PI) / 360) * (width < height ? taller : Math.max(1, taller))
   return (Math.atan(half) * 360) / Math.PI
 }
 

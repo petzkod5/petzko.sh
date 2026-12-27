@@ -52,10 +52,10 @@ void main() {
   // Cloth scatters light mostly forwards, so it takes on what the eye would see behind it: a pale
   // sky that turns orange towards hazy treetops, a glow around the sun, and the frame's cool shadow.
   float towards = max(dot(view, glow), 0.0);
-  float dusk = (1.0 - smoothstep(-0.2, 0.12, view.y)) * (1.0 - pow(towards, 40.0));
+  float dusk = (1.0 - smoothstep(-0.17, 0.2, view.y)) * (1.0 - pow(towards, 40.0));
   float trees = -0.09 + 0.012 * sin(9.0 * view.z + 1.0) + 0.007 * sin(23.0 * view.z) + 0.003 * sin(61.0 * view.z);
   float land = 1.0 - smoothstep(trees - 0.05, trees + 0.05, view.y);
-  vec3 sky = mix(vec3(1.0, 0.75, 0.46), vec3(0.5, 0.21, 0.06), max(dusk, land)) * (1.0 - 0.32 * land);
+  vec3 sky = mix(vec3(1.0, 0.75, 0.46), vec3(0.52, 0.26, 0.09), max(dusk, land)) * (1.0 - 0.32 * land);
   float pane = throughWindow(vPosition, view);
   vec2 at = vPosition.zy + view.zy * (${float(room.max[0])} - vPosition.x) / max(view.x, 0.01);
   float opening = band(-at.x, ${opening.y.map(float).join(', ')}, 0.01) * band(at.y, ${opening.z.map(float).join(', ')}, 0.01);

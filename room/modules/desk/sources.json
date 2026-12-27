@@ -19,8 +19,8 @@
       "color": {
         "from": "WoodFloor062/WoodFloor062_2K-JPG_Color.jpg",
         "modulate": {
-          "brightness": 1.55,
-          "saturation": 0.86,
+          "brightness": 1.5,
+          "saturation": 0.93,
           "hue": 11
         }
       },

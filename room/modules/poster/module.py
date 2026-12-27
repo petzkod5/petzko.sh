@@ -2,7 +2,7 @@
 from curves import set_uv
 
 LIGHTMAP = 256
-CENTER, BOTTOM = -0.78, 0.90
+CENTER, BOTTOM = -0.82, 0.90
 WIDTH = 0.42
 HEIGHT = WIDTH * 40 / 27  # a one-sheet is 27 by 40 inches
 FRAME, DEPTH = 0.011, 0.020

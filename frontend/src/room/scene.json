@@ -1,5 +1,5 @@
 {
-  "exposure": 4.3,
+  "exposure": 4.6,
   "sun": {
     "azimuth": -18,
     "elevation": 13,
@@ -21,7 +21,7 @@
     "range": 12
   },
   "shafts": 0.017,
-  "dust": 0.5,
+  "dust": 0.3,
   "bloom": { "from": 1.5, "strength": 0.35 },
   "grade": {
     "contrast": 1.85,
@@ -30,7 +30,7 @@
     "shadows": [0.985, 1.004, 1.015],
     "lights": [1, 1, 0.96],
     "lift": [0.022, 0.025, 0.031],
-    "vignette": 0.12,
+    "vignette": 0.35,
     "grain": 0.012
   },
   "screen": { "strength": 5, "bounce": 0.15 },
@@ -53,6 +53,6 @@
   },
   "cameras": {
     "landscape": { "position": [-1.6, -2.1, 1.52], "target": [0.55, 1.4, 0.96], "fov": 35.5, "aspect": 1.7778 },
-    "portrait": { "position": [-1.7, -2.2, 1.5], "target": [0.28, 0.8, 1.05], "fov": 68, "aspect": 0.4621 }
+    "portrait": { "position": [-1.7, -2.2, 1.5], "target": [0.264, 0.814, 1.05], "fov": 69.2, "aspect": 0.4621 }
   }
 }

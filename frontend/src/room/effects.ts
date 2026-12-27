@@ -19,7 +19,7 @@ import {
 } from 'three'
 import { BlendFunction, BloomEffect, Effect, EffectComposer, EffectPass, Pass, RenderPass, ShaderPass } from 'postprocessing'
 import { ContactShade } from './contact'
-import { beam } from './lighting'
+import { beam, live } from './lighting'
 import type { Quality } from './quality'
 import scene from './scene.json'
 
@@ -290,7 +290,8 @@ export class RoomEffects {
     this.composer.addPass(this.final)
   }
 
-  set({ shafts, shaftResolution, antialias, bloom }: Quality) {
+  set({ shafts, shaftResolution, antialias, bloom, shadowSamples }: Quality) {
+    live.shadowSamples.value = shadowSamples
     this.shafts.count = shafts
     this.shafts.setResolution(shaftResolution)
     this.composer.multisampling = antialias
