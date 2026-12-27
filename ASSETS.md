@@ -4,7 +4,7 @@ Assets in this project that were made by others, where they come from and on wha
 
 ## The 3D room
 
-The room's models, including the homelab, the belt and the carboy, are made for this project by the scripts in [`room/`](room/README.md), from no one else's files. These textures were downloaded, then resized, recoloured and compressed. The exact files are pinned in each module's `sources.json`.
+The room's models, including the homelab, the belts with their rack and the carboy, are made for this project by the scripts in [`room/`](room/README.md), from no one else's files. These textures were downloaded, then resized, recoloured and compressed. The exact files are pinned in each module's `sources.json`.
 
 | Used for | Asset | By | Terms |
 | --- | --- | --- | --- |

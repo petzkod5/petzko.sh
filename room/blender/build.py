@@ -51,7 +51,7 @@ with open(args.textures) as file:
     Kit.textures = json.load(file)
 
 # Every module is built, because each one shades and colours the others. Only the wanted are baked.
-kits, sizes = {}, {}
+kits, sizes, changing = {}, {}, set()
 root = os.path.join(HERE, '..', 'modules')
 for name in sorted(os.listdir(root)):
     path = os.path.join(root, name, 'module.py')
@@ -62,6 +62,8 @@ for name in sorted(os.listdir(root)):
     spec.loader.exec_module(module)
     kits[name], sizes[name] = Kit(name), max(64, module.LIGHTMAP // args.shrink)
     module.build(kits[name], settings)
+    if getattr(module, 'CHANGES', False):
+        changing.add(name)
 
 light = Light(settings)
 joined = {name: kit.join(sizes[name]) for name, kit in kits.items()}
@@ -70,6 +72,9 @@ log(f'built {len(kits)} modules')
 for kit in kits.values():
     for obj in kit.loose:
         obj.hide_render = True  # whatever can move must not leave its shadow in the lightmaps
+
+for name in changing:
+    joined[name].hide_render = True  # nor may what the browser can hide or recolour
 
 # Bumps finer than a lightmap texel would only turn into noise.
 bumps = []
@@ -84,7 +89,9 @@ for name in wanted:
     if not obj:
         continue
     size = sizes[name]
+    obj.hide_render = False
     pixels = light.lightmap(obj, size, args.samples, args.supersample)
+    obj.hide_render = name in changing
     # The range is spread over 8 bits, so it covers what is really there; a few hot texels clip.
     brightest = pixels.max(-1)
     obj['lightRange'] = round(float(np.percentile(brightest[brightest > 0], 99.9)) * 1.05, 3)
