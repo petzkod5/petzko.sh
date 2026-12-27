@@ -8,12 +8,16 @@ import styles from './RoomPreview.module.css'
  */
 export function RoomPreview({ onError }: { onError: () => void }) {
   const [Room, setRoom] = useState<typeof import('./Room').default>()
+  const fail = (error: unknown) => {
+    console.error(error)
+    onError()
+  }
 
   useEffect(() => {
     let open = true
     import('./Room').then(
       (module) => open && setRoom(() => module.default),
-      () => open && onError(),
+      (error) => open && fail(error),
     )
     return () => {
       open = false
@@ -23,7 +27,7 @@ export function RoomPreview({ onError }: { onError: () => void }) {
 
   return (
     <div className={styles.window} role="img" aria-label="A desk by a curtained window at sunset">
-      {Room && <Room profile={profile()} onError={onError} />}
+      {Room && <Room profile={profile()} onError={fail} />}
     </div>
   )
 }

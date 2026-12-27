@@ -8,7 +8,7 @@ export BLENDER=/path/to/blender     # Blender 4.5 LTS; the committed files came 
 npm run build                       # download, build, bake, compress: everything
 ```
 
-Blender runs without a window and needs no add-ons; get it from [download.blender.org](https://download.blender.org/release/Blender4.5/). It uses the graphics card when it can (OptiX, CUDA, HIP, Metal, oneAPI) and the processor otherwise, which is much slower. Downloads and working files go to `room/.cache`, or to `ROOM_CACHE` if you set it. Allow half a gigabyte. On a Radeon RX 6900 XT, everything takes six minutes and a preview of everything about one.
+Blender runs without a window and needs no add-ons; get it from [download.blender.org](https://download.blender.org/release/Blender4.5/). It uses the graphics card when it can (OptiX, CUDA, HIP, Metal, oneAPI) and the processor otherwise, which is much slower. Downloads and working files go to `room/.cache`, or to `ROOM_CACHE` if you set it. Several checkouts can share one `ROOM_CACHE` and build at the same time. Allow half a gigabyte. On a Radeon RX 6900 XT, everything takes six minutes and a preview of everything about one.
 
 To see the room in the site itself, turn on the desk experience switch ([how](../deploy/README.md#the-desk-experience-switch)) and open `/?preview=room`.
 
@@ -68,9 +68,12 @@ Lightmaps hold indirect light and shadow only. Direct sun is added live, so that
 
    It needs no registration, in Blender or in the browser. `kit.py` documents the other shapes; `kit.mesh` takes any vertices and faces, so a module may build them any way it likes.
 
-2. For textures, add `sources.json` like the ones in the other modules. Leave `sha256` out at first: the build stops and prints it. Name the source in [`../ASSETS.md`](../ASSETS.md), or the build refuses to run.
+2. For textures, add `sources.json` like the ones in the other modules. Leave `sha256` out at first: the build stops and prints every missing one. Name the source in [`../ASSETS.md`](../ASSETS.md), or the build refuses to run. Its rows are in alphabetical order; put yours in its place and not at the end, so that branches rarely collide.
 3. Run `npm run preview -- <name>` and `npm run shoot`.
-4. When it looks right, run `npm run build -- <name>` and commit only that module's files. Neighbouring lightmaps don't know about the new object yet; name the ones it visibly shades too, such as `shell`. The final bake of everything catches the rest.
+4. When it looks right, run `npm run build -- <name>`, then `git status --short ../frontend/src/room/assets`. It lists what to commit:
+   - `<name>.glb`, and `<name>.light.avif` for desktop and phone
+   - each texture that is new or that you changed, `<texture>-*.ktx2`, for desktop and phone. Textures shared with other modules stay the same, so they aren't listed. CI fails when a lightmap or a whole texture is missing, but one forgotten `-normal` or `-roughness` goes unnoticed.
+5. Don't commit the lightmaps of other modules, even if your object should shade them. Branches that are open at the same time would overwrite each other's; the final bake of everything puts all shadows in.
 
 Useful to know:
 

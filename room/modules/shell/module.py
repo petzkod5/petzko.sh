@@ -18,8 +18,9 @@ def build(kit, scene):
     # Surfaces stop where they disappear: hidden parts would be baked too, and bleed into the visible edge.
     tiles = [(x0, px, y0, py), (px, x1, y0, py), (x0, px, py, y1)]
     kit.quads('floor', [[(a, c, 0), (b, c, 0), (b, d, 0), (a, d, 0)] for a, b, c, d in tiles], floor, density=0.9)
-    kit.quads('ceiling', [[(a, c, top), (a, d, top), (b, d, top), (b, c, top)] for a, b, c, d in tiles], ceiling,
-              density=0.6)
+    # In one piece, along the pillar's cut-off edge: a hole or a loose sliver there shows as a dark dot.
+    outline = [(x0, y0), (x0, y1), (px, y1), (px, py + 0.004), (px + 0.004, py), (x1, py), (x1, y0)]
+    kit.quads('ceiling', [[(x, y, top) for x, y in outline]], ceiling, density=0.6)
     low, behind = SKIRTING - 0.003, SLATS + 0.02
     kit.quads('wall-desk', [[(x0, y1, low), (behind, y1, low), (behind, y1, top), (x0, y1, top)]], wall)
     kit.quads('wall-left', [[(x0, y0, low), (x0, y1, low), (x0, y1, top), (x0, y0, top)]], wall, density=0.7)

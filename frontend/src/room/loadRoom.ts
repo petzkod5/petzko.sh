@@ -112,6 +112,7 @@ export function loadRoom(gl: WebGLRenderer, profile: Profile) {
       if (!(node instanceof Mesh)) return
       own(node.geometry)
       const baked = findBaked(node)
+      if (baked && !map) throw new Error(`The room has no ${name}.light.avif`)
       if (baked) range = baked.userData.lightRange as number
       node.castShadow = node.receiveShadow = true
       const copies = baked ? still : loose
@@ -128,6 +129,7 @@ export function loadRoom(gl: WebGLRenderer, profile: Profile) {
           texture(name, 'normal'),
           texture(name, 'roughness'),
         ])
+        if (!color && !normal && !roughness) throw new Error(`The room has no ${name}-*.ktx2`)
         material.map = color ?? null
         material.normalMap = normal ?? null
         material.roughnessMap = roughness ?? null

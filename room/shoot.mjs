@@ -5,12 +5,13 @@
 //   npm run shoot -- desk window       named views; see ../frontend/src/room/dev.tsx
 //   npm run shoot -- "at=0,0,1.5&to=1,1.9,1"
 //
-// Pictures land in $ROOM_CACHE/shots, or in --out.
+// Prints where the pictures are. --out puts them somewhere else.
 import { mkdir } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
+import { workspace } from './lib/cache.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const frontend = path.join(here, '..', 'frontend')
@@ -19,7 +20,7 @@ const { chromium } = require('@playwright/test')
 const { createServer } = await import(pathToFileURL(path.join(path.dirname(require.resolve('vite/package.json')), 'dist/node/index.js')))
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' } } })
-const out = path.resolve(values.out ?? path.join(process.env.ROOM_CACHE || path.join(here, '.cache'), 'shots'))
+const out = path.resolve(values.out ?? path.join(workspace, 'shots'))
 await mkdir(out, { recursive: true })
 
 const DESKTOP = { width: 1920, height: 1080 }

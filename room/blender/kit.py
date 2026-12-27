@@ -84,7 +84,7 @@ class Kit:
         return self.mesh(name, corners, faces, material, unwrap='sides', **options)
 
     def quads(self, name, quads, material, **options):
-        """Flat four-cornered faces, corners anticlockwise from the visible side.
+        """Flat faces of four or more corners, listed anticlockwise from the visible side.
 
         Faces that share corners stay in one piece in the lightmap, so no seam shows between them.
         """

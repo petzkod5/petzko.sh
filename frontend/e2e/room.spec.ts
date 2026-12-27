@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import path from 'node:path'
 import type { Page } from '@playwright/test'
 import { expect, test } from './support/fixtures'
 
@@ -19,6 +21,22 @@ function recordFiles(page: Page) {
   const files: string[] = []
   page.on('request', (request) => files.push(new URL(request.url()).pathname))
   return files
+}
+
+/** The page loaded the whole room, and `profile`'s version of everything but the shared models. */
+async function expectFilesOf(profile: 'desktop' | 'phone', page: Page, files: string[]) {
+  const assets = path.join(import.meta.dirname, '../src/room/assets')
+  const loaded = await Promise.all(
+    files.map(async (file) => {
+      const [, name, extension] = /([^/]+)-[\w-]{8}\.(glb|ktx2|avif)$/.exec(file) ?? []
+      if (!name) return []
+      const source = `${extension === 'glb' ? 'desktop' : profile}/${name}.${extension}`
+      const body = await (await page.request.get(file)).body()
+      expect(body.equals(readFileSync(path.join(assets, source))), `${file} is ${source}`).toBe(true)
+      return [`${name}.${extension}`]
+    }),
+  )
+  expect(loaded.flat().sort()).toEqual(readdirSync(path.join(assets, 'desktop')).sort())
 }
 
 const only3D = (files: string[]) => files.filter((file) => /\.(glb|ktx2|avif|wasm)$/.test(file))
@@ -44,6 +62,7 @@ test.describe('switched on', () => {
     const kinds = new Set(only3D(files).map((file) => file.split('.').pop()))
     expect([...kinds].sort()).toEqual(['avif', 'glb', 'ktx2', 'wasm'])
     for (const file of only3D(files)) expect(file).toMatch(/^\/assets\/.+-[\w-]{8}\.\w+$/)
+    await expectFilesOf('desktop', page, files)
 
     await room(page)
       .locator('canvas')
@@ -56,10 +75,6 @@ test.describe('switched on', () => {
 
   test('phones get their own, smaller files', async ({ page }) => {
     const files = recordFiles(page)
-    await page.goto(PREVIEW)
-    await expectShown(page)
-    const desktop = only3D(files.splice(0))
-
     const devtools = await page.context().newCDPSession(page)
     await devtools.send('Emulation.setDeviceMetricsOverride', {
       ...{ width: 180, height: 390, screenWidth: 390, screenHeight: 844 },
@@ -67,11 +82,7 @@ test.describe('switched on', () => {
     })
     await page.goto(PREVIEW)
     await expectShown(page)
-    const phone = only3D(files)
-
-    const shared = phone.filter((file) => desktop.includes(file))
-    expect(shared.filter((file) => !/\.(glb|wasm)$/.test(file))).toEqual([])
-    expect(phone).toHaveLength(desktop.length)
+    await expectFilesOf('phone', page, files)
   })
 
   const failures: Record<string, (page: Page) => Promise<unknown>> = {

@@ -4,11 +4,13 @@
 //   npm run build -- desk             only the desk's files
 //   npm run preview -- desk window    a quick look, to files git ignores
 import { spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { cache, workspace } from './lib/cache.mjs'
 import { packLight, packModel } from './lib/pack.mjs'
 import { fetchSources, readSources } from './lib/sources.mjs'
 import { makeTextures } from './lib/textures.mjs'
@@ -16,14 +18,15 @@ import { makeTextures } from './lib/textures.mjs'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const modulesDir = path.join(here, 'modules')
 const site = path.join(here, '..', 'frontend', 'src', 'room')
-const cache = path.resolve(process.env.ROOM_CACHE || path.join(here, '.cache'))
 
 const { values: options, positionals } = parseArgs({
   allowPositionals: true,
   options: { preview: { type: 'boolean', default: false } },
 })
 const blender = process.env.BLENDER
-if (!blender) throw new Error('Set BLENDER to the Blender 4.5 LTS executable; see README.md.')
+if (!blender || !existsSync(blender)) {
+  throw new Error(`Set BLENDER to the Blender 4.5 LTS executable; see README.md. ${blender ? `There is no ${blender}` : 'It is not set'}.`)
+}
 
 const modules = (await readdir(modulesDir, { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name)
 const everything = [...modules, 'environment']
@@ -35,15 +38,14 @@ const quality = options.preview
   ? { samples: 64, supersample: 1, shrink: 2 }
   : { samples: 512, supersample: 2, shrink: 1 }
 const output = path.join(site, options.preview ? 'preview' : 'assets')
-const work = path.join(cache, options.preview ? 'preview' : 'final')
+const work = path.join(workspace, options.preview ? 'preview' : 'final')
 
 const started = Date.now()
 const { sources, textures } = await readSources(modulesDir)
 const notice = await readFile(path.join(here, '..', 'ASSETS.md'), 'utf8')
 const unnamed = Object.values(sources).filter(({ page }) => !notice.includes(`(${page})`))
 if (unnamed.length) throw new Error(`Name these in ASSETS.md first: ${unnamed.map(({ page }) => page).join(', ')}`)
-await fetchSources(sources, cache)
-const made = await makeTextures(textures, cache)
+const made = await makeTextures(textures, await fetchSources(sources, cache), cache)
 
 await rm(work, { recursive: true, force: true })
 await mkdir(work, { recursive: true })

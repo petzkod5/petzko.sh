@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { unzipSync } from 'fflate'
+import { share } from './cache.mjs'
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
@@ -27,34 +28,36 @@ export async function readSources(modulesDir) {
 }
 
 /**
- * Download what isn't cached yet into `<cache>/sources/<source>/`, unpacking zips there. A file
- * whose hash differs from the pinned one stops the build; one with no hash yet prints it.
+ * Get every source file, from `<cache>/sources` or else from the web. Resolves to their contents by
+ * `<source>/<file>`, with zips unpacked. A file whose hash differs from the pinned one stops the
+ * build; one with no hash yet prints it.
  */
 export async function fetchSources(sources, cache) {
-  const files = Object.entries(sources).flatMap(([id, source]) =>
-    Object.entries(source.files).map(([name, pin]) => ({ dir: path.join(cache, 'sources', id), name, ...pin })),
-  )
-  await Promise.all(
-    files.map(async ({ dir, name, url, sha256: pinned }) => {
-      const file = path.join(dir, name)
-      if (existsSync(file) && sha256(await readFile(file)) === pinned) return
-
+  const contents = {}
+  const problems = []
+  async function get(id, name, { url, sha256: pinned }) {
+    const file = path.join(cache, 'sources', id, name)
+    let bytes = existsSync(file) ? await readFile(file) : undefined
+    if (!bytes || sha256(bytes) !== pinned) {
       console.log(`downloading ${url}`)
       const response = await fetch(url)
       if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`)
-      const bytes = Buffer.from(await response.arrayBuffer())
+      bytes = Buffer.from(await response.arrayBuffer())
       const actual = sha256(bytes)
       if (actual !== pinned) {
         throw new Error(`${url}\n  pinned sha256  ${pinned ?? '(none: check the file, then pin the hash below)'}\n  actual sha256  ${actual}`)
       }
-      await mkdir(dir, { recursive: true })
-      if (name.endsWith('.zip')) {
-        for (const [entry, content] of Object.entries(unzipSync(bytes))) {
-          if (!entry.endsWith('/')) await writeFile(path.join(dir, path.basename(entry)), content)
-        }
-      }
-      await writeFile(`${file}.part`, bytes)
-      await rename(`${file}.part`, file)
-    }),
+      await mkdir(path.dirname(file), { recursive: true })
+      await share(file, bytes)
+    }
+    const unpacked = name.endsWith('.zip') ? unzipSync(bytes) : { [name]: bytes }
+    for (const [entry, content] of Object.entries(unpacked)) contents[`${id}/${path.basename(entry)}`] = content
+  }
+  await Promise.all(
+    Object.entries(sources).flatMap(([id, { files }]) =>
+      Object.entries(files).map(([name, pin]) => get(id, name, pin).catch((error) => problems.push(error.message))),
+    ),
   )
+  if (problems.length) throw new Error(problems.join('\n'))
+  return contents
 }
