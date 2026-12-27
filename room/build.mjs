@@ -46,7 +46,7 @@ const notice = await readFile(path.join(here, '..', 'ASSETS.md'), 'utf8')
 const unnamed = Object.values(sources).filter(({ page }) => !notice.includes(`(${page})`))
 if (unnamed.length) throw new Error(`Name these in ASSETS.md first: ${unnamed.map(({ page }) => page).join(', ')}`)
 const files = await fetchSources(sources, cache)
-const made = await makeTextures(textures, { ...files, ...(await drawSources(modulesDir, files)) }, cache)
+const made = await makeTextures(textures, { ...files, ...(await drawSources(modulesDir, files, cache)) }, cache)
 
 await rm(work, { recursive: true, force: true })
 await mkdir(work, { recursive: true })

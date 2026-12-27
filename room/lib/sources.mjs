@@ -65,15 +65,26 @@ export async function fetchSources(sources, cache) {
 
 /**
  * The files that modules draw themselves: what `modules/<module>/draw.mjs` returns, by
- * `<module>/<file>`. It gets the downloaded sources, for fonts and the like.
+ * `<module>/<file>`. It gets the downloaded sources, for fonts and the like. Drawing takes seconds,
+ * so the results are kept in `<cache>/drawn` until something that goes into them changes: the
+ * script, the module's own sources.json, or a file that the script lists in `reads`.
  */
-export async function drawSources(modulesDir, sources) {
+export async function drawSources(modulesDir, sources, cache) {
   const drawn = {}
   for (const module of await readdir(modulesDir)) {
-    const script = path.join(modulesDir, module, 'draw.mjs')
-    if (!existsSync(script)) continue
-    const { default: draw } = await import(pathToFileURL(script))
-    for (const [name, bytes] of Object.entries(await draw(sources))) drawn[`${module}/${name}`] = bytes
+    const folder = path.join(modulesDir, module)
+    if (!existsSync(path.join(folder, 'draw.mjs'))) continue
+    const { default: draw, reads = [] } = await import(pathToFileURL(path.join(folder, 'draw.mjs')))
+    const inputs = await Promise.all(['draw.mjs', 'sources.json', ...reads].map((name) => readFile(path.join(folder, name))))
+    const kept = path.join(cache, 'drawn', `${module}.${sha256(inputs.map(sha256).join()).slice(0, 12)}`)
+    const index = path.join(kept, 'index.json') // written last, so it lists only what is there
+    if (!existsSync(index)) {
+      const files = Object.entries(await draw(sources))
+      await mkdir(kept, { recursive: true })
+      await Promise.all(files.map(([name, bytes]) => share(path.join(kept, name), bytes)))
+      await share(index, JSON.stringify(files.map(([name]) => name)))
+    }
+    for (const name of JSON.parse(await readFile(index, 'utf8'))) drawn[`${module}/${name}`] = await readFile(path.join(kept, name))
   }
   return drawn
 }
