@@ -1,3 +1,10 @@
+## [1.30.1](https://github.com/petzkod5/petzko.sh/compare/v1.30.0...v1.30.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* steady the room's live lighting, and notice when it breaks ([#76](https://github.com/petzkod5/petzko.sh/issues/76)) ([c9674e8](https://github.com/petzkod5/petzko.sh/commit/c9674e8ce4fcb7479504021ee77432b0149305c6))
+
 # [1.30.0](https://github.com/petzkod5/petzko.sh/compare/v1.29.0...v1.30.0) (2026-12-27)
 
 
