@@ -11,7 +11,7 @@ type Gate = 'checking' | 'authed' | 'unauth' | 'error'
  * once authenticated it hands off to the editor. Opened by the `:admin` command
  * and auto-opened after the Access login bounce (?admin=1).
  *
- * Rendered through a portal to document.body so it escapes the CrtMonitor's
+ * Rendered through a portal to document.body so it escapes the CrtScreen's
  * `.screen` — otherwise the CRT overlay layers (vignette/scanlines/sweep/
  * flicker), which paint above `.content`, would bleed over the admin UI.
  */

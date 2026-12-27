@@ -250,7 +250,7 @@
   left: 1rem;
   padding: 0 0.4rem;
   line-height: 1;
-  background: var(--color-bg);
+  background: var(--screen-flat, var(--color-bg));
   color: var(--color-accent-cyan);
   letter-spacing: 0.02em;
 }

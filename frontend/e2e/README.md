@@ -16,6 +16,7 @@ npx playwright show-report        # last run's report, with traces of failures
 | File | Covers |
 | --- | --- |
 | `boot.spec.ts` | Splash to terminal, skipping, reduced motion |
+| `experience.spec.ts` | The desk experience switch: on, off, missing, invalid; the full-window terminal |
 | `sections.spec.ts` | Every section, by shortcut, click and command; live data; the API being down |
 | `shortcuts.spec.ts` | The shortcuts listed in help, the command line, the shell |
 | `themes.spec.ts` | All four themes and how they are saved |
@@ -23,6 +24,21 @@ npx playwright show-report        # last run's report, with traces of failures
 | `admin.spec.ts` | Returning from the admin login |
 | `environment.spec.ts` | The setup itself: software WebGL 2 and the network guard |
 | `support/` | Fixtures, the fake backend, and the `terminal` helper |
+
+## What is on screen
+
+The app says what it is showing in one attribute, `data-experience` on `<html>`. Wait on it with `terminal.expectExperience('terminal')` rather than on a timer.
+
+| Value | On screen |
+| --- | --- |
+| (absent) | The app hasn't started yet |
+| `splash` | The BIOS boot splash. Only with the switch off |
+| `assembling` | The terminal building itself in; it takes no input yet. Only with the switch off |
+| `terminal` | The terminal, taking input |
+
+The states and the moves between them are defined in `src/state/useExperience.ts`.
+
+The suite runs with the desk experience off, as the build ships. To test it on, set `backend.runtimeConfig = { deskExperience: 'on' }` before opening the page. `deploy/README.md` says how to switch it on elsewhere.
 
 ## Writing tests
 

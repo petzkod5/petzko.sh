@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test'
+import type { ExperienceState } from '@/state/useExperience'
 
 /** The sections on the home screen, in order, with their shortcut letters. */
 export const SECTIONS = [
@@ -65,6 +66,11 @@ export class Terminal {
   async expectReady() {
     await expect(this.header).toBeVisible()
     await expect(this.footer.getByRole('button').last()).toBeVisible()
+  }
+
+  /** What the site says is on screen; the states are listed in the README. */
+  async expectExperience(state: ExperienceState) {
+    await expect(this.page.locator('html')).toHaveAttribute('data-experience', state)
   }
 
   async expectHome() {

@@ -21,7 +21,9 @@ test.describe('with time under control', () => {
     // The splash holds for five seconds in all...
     await page.clock.runFor(1499)
     await expect(terminal.splash).toBeVisible()
+    await terminal.expectExperience('splash')
     await page.clock.runFor(1)
+    await terminal.expectExperience('assembling')
     await expect(terminal.footer).toContainText('constructing…')
     await expect(terminal.splash).toBeHidden()
 
@@ -29,6 +31,7 @@ test.describe('with time under control', () => {
     await page.clock.runFor(1799)
     await expect(terminal.footer).toContainText('constructing…')
     await page.clock.runFor(1)
+    await terminal.expectExperience('terminal')
     await expect(terminal.footer).not.toContainText('constructing…')
     await terminal.expectReady()
     await terminal.expectHome()
@@ -78,15 +81,35 @@ test.describe('with time under control', () => {
 })
 
 test('the boot runs in real time', async ({ page, terminal }) => {
-  const elapsed = () => page.evaluate(() => performance.now())
+  // Note in the page itself when each screen first shows. Each is up for only a
+  // few seconds, so looking from out here could miss one on a busy machine.
+  await page.addInitScript((screens) => {
+    const seen: [string, number][] = []
+    new MutationObserver(() => {
+      for (const text of screens) {
+        if (seen.some(([s]) => s === text)) continue
+        if (document.getElementById('root')?.textContent?.includes(text)) {
+          seen.push([text, performance.now()])
+        }
+      }
+    }).observe(document, { childList: true, characterData: true, subtree: true })
+    Object.assign(window, { seen })
+  }, ['PETZKO BIOS', 'Welcome to petzko.sh', 'constructing…', '<?> help'])
 
   await page.goto('/')
-  await expect(terminal.splash).toContainText('PETZKO BIOS')
-  await expect(terminal.splash).toContainText('Welcome to petzko.sh')
-  await expect(terminal.footer).toContainText('constructing…', { timeout: 10_000 })
-  expect(await elapsed()).toBeGreaterThanOrEqual(5000)
+  await expect(terminal.footer.getByRole('button', { name: 'Toggle help' })).toBeVisible({
+    timeout: 20_000,
+  })
+  const seen = await page.evaluate(() => (window as unknown as { seen: [string, number][] }).seen)
+  expect(seen.map(([text]) => text)).toEqual([
+    'PETZKO BIOS',
+    'Welcome to petzko.sh',
+    'constructing…',
+    '<?> help',
+  ])
+  expect(seen[2][1]).toBeGreaterThanOrEqual(5000)
+  expect(seen[3][1]).toBeGreaterThanOrEqual(6800)
   await terminal.expectReady()
-  expect(await elapsed()).toBeGreaterThanOrEqual(6800)
   await terminal.expectHome()
 })
 

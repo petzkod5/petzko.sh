@@ -45,6 +45,12 @@ spec:
               value: {{ .Values.buildEnv | quote }}
             - name: CLUSTER_ID
               value: {{ .Values.clusterId | quote }}
+            {{- /* Left out when off, so that adding the switch doesn't restart
+                   deployments that don't use it. YAML reads a bare `on` as true. */}}
+            {{- if has (toString .Values.deskExperience) (list "on" "true") }}
+            - name: DESK_EXPERIENCE
+              value: "on"
+            {{- end }}
           livenessProbe:
             {{- toYaml .Values.livenessProbe | nindent 12 }}
           readinessProbe:
