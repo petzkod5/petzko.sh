@@ -35,12 +35,16 @@ npm run shoot -- "at=0,0,1.5&to=1,1.9,1&fov=40"
 | --- | --- |
 | `modules/<name>/module.py` | One group of objects |
 | `modules/<name>/sources.json` | The files it downloads and the textures made from them |
+| `modules/<name>/draw.mjs` | Optional: textures the module draws itself |
 | `blender/kit.py` | The shapes and materials that modules are made of |
 | `blender/curves.py` | Shapes for `kit.mesh` that are turned, bent or swept |
 | `blender/forms.py` | Curved shapes: sweeps, turned shapes, sheets. Also pivots and shading for things that move |
+| `blender/shapes.py` | More shapes, for moulded things: rounded plates, holes, lofts, cables |
+| `blender/hardware.py` | What the old computer's four modules share: plastics, printing, badges, lamps |
 | `blender/light.py` | The sky, the sun and the bakes |
 | `lib/` | Downloads, textures, compression |
 | `../frontend/src/room/scene.json` | Numbers Blender and the browser share: sun, sky, window, cameras. Also the look: exposure, haze, bloom, colours, screen glow |
+| `../frontend/src/room/crt.json` | More of them: where the monitor's glass is, its size and its curve |
 | `../frontend/src/room/lighting.ts` | What every material does with light: the sun through the window, its shadows, the screen's glow |
 | `../frontend/src/room/effects.ts` | From light to picture: haze, bloom, tone mapping |
 | `../frontend/src/room/quality.ts` | What desktops and phones spend on all that |
@@ -122,3 +126,9 @@ Useful to know:
 - **Rebuilds aren't byte-identical**, since bakes depend on the graphics card. Don't compare them by hash.
 
 An interactive Blender session, by hand or through an MCP server, is fine for trying things out. Nothing here needs one, and whatever comes of it has to end up in the scripts.
+
+## Textures you draw yourself
+
+`draw.mjs` next to a `module.py` exports a function that gets the downloaded sources and returns files by name, as `modules/computer/draw.mjs` does. `sources.json` refers to them as `<module>/<file>`, like a downloaded file. Draw the same thing every time: a random number needs a fixed seed.
+
+Everything printed on the old computer is on one such sheet, laid out in `modules/computer/print.json`. The legends on the keys come from `modules/keyboard/keys.json`.

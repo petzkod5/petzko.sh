@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { unzipSync } from 'fflate'
 import { share } from './cache.mjs'
 
@@ -60,4 +61,19 @@ export async function fetchSources(sources, cache) {
   )
   if (problems.length) throw new Error(problems.join('\n'))
   return contents
+}
+
+/**
+ * The files that modules draw themselves: what `modules/<module>/draw.mjs` returns, by
+ * `<module>/<file>`. It gets the downloaded sources, for fonts and the like.
+ */
+export async function drawSources(modulesDir, sources) {
+  const drawn = {}
+  for (const module of await readdir(modulesDir)) {
+    const script = path.join(modulesDir, module, 'draw.mjs')
+    if (!existsSync(script)) continue
+    const { default: draw } = await import(pathToFileURL(script))
+    for (const [name, bytes] of Object.entries(await draw(sources))) drawn[`${module}/${name}`] = bytes
+  }
+  return drawn
 }

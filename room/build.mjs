@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { cache, workspace } from './lib/cache.mjs'
 import { packLight, packModel } from './lib/pack.mjs'
-import { fetchSources, readSources } from './lib/sources.mjs'
+import { drawSources, fetchSources, readSources } from './lib/sources.mjs'
 import { makeTextures } from './lib/textures.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -45,7 +45,8 @@ const { sources, textures } = await readSources(modulesDir)
 const notice = await readFile(path.join(here, '..', 'ASSETS.md'), 'utf8')
 const unnamed = Object.values(sources).filter(({ page }) => !notice.includes(`(${page})`))
 if (unnamed.length) throw new Error(`Name these in ASSETS.md first: ${unnamed.map(({ page }) => page).join(', ')}`)
-const made = await makeTextures(textures, await fetchSources(sources, cache), cache)
+const files = await fetchSources(sources, cache)
+const made = await makeTextures(textures, { ...files, ...(await drawSources(modulesDir, files)) }, cache)
 
 await rm(work, { recursive: true, force: true })
 await mkdir(work, { recursive: true })

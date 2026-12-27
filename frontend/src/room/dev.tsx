@@ -2,15 +2,17 @@
 //   ?view=desk            one of the views below
 //   ?at=x,y,z&to=x,y,z&fov=40   any other view, in Blender's metres
 //   ?profile=phone        the phone files
+//   ?power=1&theme=amber  switch the monitor on, in a theme's color; &color= any other, &card a test card
 //   ?set=exposure:0.8     try another number from scene.json; repeat for more
 //   ?quality=shafts:0     try another setting from quality.ts; repeat for more
-//   ?power=1&theme=amber  the light of the computer's screen, from 0 (off) to 1, in a theme's color
 //   ?play                 draw all the time, not only when something changes
 import { invalidate } from '@react-three/fiber'
 import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { CanvasTexture, SRGBColorSpace } from 'three'
 import '../theme/theme.css'
 import { phosphor } from '../theme/phosphor'
+import type { Screen } from './crt'
 import { urls } from './files'
 import type { View } from './Room'
 import scene from './scene.json'
@@ -44,7 +46,34 @@ for (const change of query.getAll('set')) {
 const { default: Room } = await import('./Room')
 
 document.documentElement.dataset.theme = query.get('theme') ?? 'green'
-const screen = { power: Number(query.get('power')), color: phosphor() }
+
+/** Circles and squares, to see whether the picture is stretched or cut off. */
+function testCard() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1600
+  canvas.height = 1200
+  const pen = canvas.getContext('2d')!
+  pen.fillStyle = '#101418'
+  pen.fillRect(0, 0, 1600, 1200)
+  pen.strokeStyle = '#7f8c8d'
+  for (let x = 0; x <= 1600; x += 100) pen.strokeRect(x, -5, 0, 1210)
+  for (let y = 0; y <= 1200; y += 100) pen.strokeRect(-5, y, 1610, 0)
+  pen.lineWidth = 6
+  pen.strokeStyle = '#fff'
+  pen.strokeRect(3, 3, 1594, 1194)
+  for (const [x, y, r] of [[800, 600, 500], [150, 150, 100], [1450, 150, 100], [150, 1050, 100], [1450, 1050, 100]]) {
+    pen.beginPath()
+    pen.arc(x, y, r, 0, 2 * Math.PI)
+    pen.stroke()
+  }
+  pen.fillStyle = '#33ff66'
+  pen.font = '64px monospace'
+  pen.fillText('TOP LEFT', 300, 180)
+  pen.fillText('petzko BIOS v1.96  640K OK', 330, 620)
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  return texture
+}
 
 function Page() {
   const numbers = (name: string) => query.get(name)?.split(',').map(Number)
@@ -52,6 +81,16 @@ function Page() {
   const [at, to] = [numbers('at'), numbers('to')]
   const [view] = useState(
     at && to ? { position: at, target: to, fov: Number(query.get('fov') ?? 45) } : views[query.get('view') ?? ''],
+  )
+  const [screen] = useState<Screen | undefined>(
+    () =>
+      query.has('power')
+        ? {
+            power: Number(query.get('power')),
+            color: query.get('color') ?? phosphor(),
+            image: query.has('card') ? testCard() : undefined,
+          }
+        : undefined,
   )
   return (
     <div style={{ height: '100%' }} data-room={state}>
