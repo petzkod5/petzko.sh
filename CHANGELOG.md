@@ -1,3 +1,10 @@
+# [1.26.0](https://github.com/petzkod5/petzko.sh/compare/v1.25.4...v1.26.0) (2026-12-27)
+
+
+### Features
+
+* add the runtime switch and full-window terminal ([#70](https://github.com/petzkod5/petzko.sh/issues/70)) ([434258e](https://github.com/petzkod5/petzko.sh/commit/434258efbd665b196a56510022e4871d1a1355b1)), closes [#50](https://github.com/petzkod5/petzko.sh/issues/50)
+
 ## [1.25.4](https://github.com/petzkod5/petzko.sh/compare/v1.25.3...v1.25.4) (2026-10-22)
 
 
