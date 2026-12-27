@@ -6,7 +6,7 @@ LEGS = (-0.10, 1.06)  # middle of each column
 
 
 def build(kit, scene):
-    wood = kit.material('butcher-block', texture='butcher-block', roughness=0.85, tile=1.5)
+    wood = kit.material('butcher-block', texture='butcher-block', roughness=0.85, tile=(1.5, 0.75))
     steel = kit.material('white-steel', color=(0.78, 0.74, 0.67), roughness=0.42)
     dark = kit.material('dark-plastic', color=(0.03, 0.028, 0.026), roughness=0.5)
 

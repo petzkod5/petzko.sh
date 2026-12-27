@@ -31,7 +31,8 @@ class Kit:
         """Define a material, or fetch one another module already defined the same way.
 
         With a texture, `color` tints it and `roughness` scales it. `tile` is the width in metres
-        that the image covers; `grain` says whether its wood grain runs along 'u' or 'v'.
+        that the image covers, or its width and height if it isn't square; `grain` says whether its
+        wood grain runs along 'u' or 'v'.
         """
         spec = dict(texture=texture, color=tuple(color), roughness=roughness, metalness=metalness,
                     normal=normal, tile=tile, grain=grain)
@@ -149,6 +150,7 @@ class Kit:
             mesh.polygons.foreach_set('use_smooth', [True] * len(mesh.polygons))
 
         spec = next(spec for mat, spec in self._materials.values() if mat == material)
+        across, down = spec['tile'] if isinstance(spec['tile'], tuple) else (spec['tile'], spec['tile'])
         rng = random.Random(f'{self.module}/{name}')  # planks and slats shouldn't repeat side by side
         offset = (rng.random(), rng.random())
         texture_uv = mesh.uv_layers.new(name='UVMap').data
@@ -158,7 +160,7 @@ class Kit:
                 u, v = v, u
             for loop in face.loop_indices:
                 p = mesh.vertices[mesh.loops[loop].vertex_index].co
-                texture_uv[loop].uv = (p[u] / spec['tile'] + offset[0], p[v] / spec['tile'] + offset[1])
+                texture_uv[loop].uv = (p[u] / across + offset[0], p[v] / down + offset[1])
 
         if not baked:
             self.loose.append(obj)

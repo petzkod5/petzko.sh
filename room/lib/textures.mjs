@@ -16,6 +16,10 @@ const PHONE = 0.5
  * on every pixel.
  * Results are named by a hash of their recipe, and only made once.
  *
+ * A texture's `part` keeps only that share of its width and height, from the top left, for things
+ * too small to show more. `fine` ships a color without the square blocks that show up close, at about
+ * four times the bytes.
+ *
  * Returns, per texture and slot: `image` for Blender, and `ship(profile)`, which resolves to a
  * compressed KTX2 file.
  */
@@ -24,22 +28,23 @@ export async function makeTextures(textures, sources, cache) {
   await mkdir(dir, { recursive: true })
   const made = {}
   await Promise.all(
-    Object.entries(textures).flatMap(([name, { size = 1024, ...slots }]) =>
+    Object.entries(textures).flatMap(([name, { size = 1024, part, fine, ...slots }]) =>
       Object.entries(slots).map(async ([slot, recipe]) => {
         const source = sources[recipe.from]
         if (!source) throw new Error(`${name}: no source file is called ${recipe.from}`)
         const hash = createHash('sha256')
           .update(source)
-          .update(JSON.stringify([recipe, slot]))
+          .update(JSON.stringify(part ? [recipe, slot, part] : [recipe, slot]))
           .digest('hex')
           .slice(0, 12)
         const image = path.join(dir, `${name}-${slot}.${hash}.png`)
-        if (!existsSync(image)) await share(image, await adjust(source, recipe).png({ compressionLevel: 3 }).toBuffer())
+        if (!existsSync(image)) await share(image, await (await adjust(source, recipe, part)).png({ compressionLevel: 3 }).toBuffer())
 
         const ship = async (profile) => {
           const pixels = size * SCALE[slot] * (profile === 'phone' ? PHONE : 1)
-          const file = path.join(dir, `${name}-${slot}.${hash}.${pixels}.ktx2`)
-          if (!existsSync(file)) await encode({ image, file, pixels, slot })
+          const uastc = !!fine && slot === 'color'
+          const file = path.join(dir, `${name}-${slot}.${hash}.${pixels}${uastc ? '.fine' : ''}.ktx2`)
+          if (!existsSync(file)) await encode({ image, file, pixels, slot, uastc })
           return file
         }
         ;(made[name] ??= {})[slot] = { image, ship }
@@ -49,8 +54,12 @@ export async function makeTextures(textures, sources, cache) {
   return made
 }
 
-function adjust(source, { channel, greyscale, normalise, modulate, linear }) {
+async function adjust(source, { channel, greyscale, normalise, modulate, linear }, part) {
   let image = sharp(source)
+  if (part) {
+    const { width, height } = await image.metadata()
+    image = image.extract({ left: 0, top: 0, width: width * part[0], height: height * part[1] })
+  }
   if (channel !== undefined) image = image.extractChannel(channel)
   if (greyscale) image = image.greyscale()
   if (normalise) image = image.normalise()

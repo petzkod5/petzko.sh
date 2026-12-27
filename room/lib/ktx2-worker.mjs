@@ -2,13 +2,14 @@ import { parentPort, workerData } from 'node:worker_threads'
 import { encodeToKTX2 } from 'ktx2-encoder'
 import sharp from 'sharp'
 
-const { image, pixels, slot } = workerData
+const { image, pixels, slot, uastc } = workerData
 const color = slot === 'color'
-const png = await sharp(image).resize(pixels, pixels).toColourspace('srgb').png({ compressionLevel: 1 }).toBuffer()
+const png = await sharp(image).resize(pixels).toColourspace('srgb').png({ compressionLevel: 1 }).toBuffer()
 
-// ETC1S: a quarter of UASTC's size, and no difference showed at the closest camera distance.
+// ETC1S: a quarter of UASTC's size. Only right in front of the camera do its 4x4 blocks show.
 const ktx2 = await encodeToKTX2(new Uint8Array(png), {
-  isUASTC: false,
+  isUASTC: uastc,
+  ...(uastc && { needSupercompression: true, enableRDO: true, rdoQualityLevel: 2.5 }),
   generateMipmap: true,
   compressionLevel: 2,
   qualityLevel: { color: 200, normal: 255, roughness: 128 }[slot],

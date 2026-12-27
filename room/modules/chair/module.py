@@ -10,7 +10,7 @@ import numpy as np
 import forms
 
 LIGHTMAP = 64  # nothing here is baked
-STANDS = (1.0, 0.52)
+STANDS = (1.22, 0.60)
 RUG = 0.004  # the top of the rug, which it stands on
 TURNED = math.radians(97)
 SEAT_TURNED = math.radians(-12)  # relative to the base

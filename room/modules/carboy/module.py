@@ -4,7 +4,7 @@ import math
 from curves import smooth_path, tube, turned
 
 LIGHTMAP = 256
-CENTER = (1.60, 1.32)
+CENTER = (1.49, 1.45)
 RADIUS = 0.138
 LEVEL = 0.300  # of the beer
 WALL = 0.005  # thickness of the glass

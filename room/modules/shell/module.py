@@ -12,7 +12,7 @@ def build(kit, scene):
     px, py = PILLAR
     wall = kit.material('wall', texture='plaster', color=(0.71, 0.65, 0.56), normal=0.5, tile=1.6)
     ceiling = kit.material('ceiling', texture='plaster', color=(0.76, 0.71, 0.63), normal=0.3, tile=1.6)
-    floor = kit.material('floor', texture='floorboards', color=(1, 0.97, 0.93), roughness=0.95, tile=2.0, grain='v')
+    floor = kit.material('floor', texture='floorboards', color=(0.72, 0.68, 0.64), roughness=0.95, tile=2.0, grain='v')
     paint = kit.material('white-paint', color=(0.76, 0.70, 0.61), roughness=0.5)
 
     # Surfaces stop where they disappear: hidden parts would be baked too, and bleed into the visible edge.

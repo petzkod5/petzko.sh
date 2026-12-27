@@ -11,7 +11,7 @@ import numpy as np
 import forms
 
 LIGHTMAP = 1024
-POT = (-0.76, 1.36)
+POT = (-0.62, 1.32)
 TRAILER = (1.045, 1.768, 1.58)  # on the right end of the shelf
 KINDS = 16
 SEEN_CLOSE = 1.38  # the trailing leaves below this height are the nearest to someone at the desk
