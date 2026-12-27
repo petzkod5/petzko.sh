@@ -1,0 +1,67 @@
+/* ── Full-window CRT glass ───────────────────────────────────────────────────
+ * The tube's own edge: rounded corners falling off into the dark. The picture
+ * itself is in CrtScreen.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+.glass {
+  /* Text starts at the gutter's corner, so to keep the curve off it the radius
+     must stay under 3.4 times the gutter. */
+  --gutter: clamp(14px, 2.6vmin, 32px);
+  --corner: clamp(22px, 5vmin, 60px);
+
+  /* Fixed, so it follows phone toolbars as they slide in and out. */
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+}
+
+/* What shows past the page: overscroll, and the toolbars some phones tint. */
+body:has(.glass) {
+  background: #000;
+}
+
+.screen {
+  --screen-padding: max(var(--gutter), env(safe-area-inset-top))
+    max(var(--gutter), env(safe-area-inset-right))
+    max(var(--gutter), env(safe-area-inset-bottom))
+    max(var(--gutter), env(safe-area-inset-left));
+  /* Lit all the way out, so that the curve of the edge shows against it. */
+  --screen-phosphor: radial-gradient(
+    ellipse 80% 80% at 50% 47%,
+    var(--crt-screen-tint) 0%,
+    color-mix(in srgb, var(--crt-screen-tint) 40%, var(--color-bg)) 40%,
+    color-mix(in srgb, var(--crt-screen-tint) 12%, var(--color-bg)) 80%
+  );
+  /* The nearest flat colour, for text that has to blend into the glass. */
+  --screen-flat: color-mix(in srgb, var(--crt-screen-tint) 20%, var(--color-bg));
+  /* This one is drawn over the text, which runs close to the corners here, so it
+     stays light. The heavier shading below is behind the text. */
+  --screen-vignette: radial-gradient(
+    ellipse at center,
+    transparent 58%,
+    rgba(0, 0, 0, 0.2) 100%
+  );
+  box-shadow: inset 0 0 calc(var(--gutter) * 3) rgba(0, 0, 0, 0.5);
+}
+
+.edge {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: var(--corner);
+  /* A window's reflection across the top of the bulge. */
+  background: radial-gradient(
+    ellipse 90% 60% at 34% -22%,
+    rgba(255, 255, 255, 0.055) 0%,
+    rgba(255, 255, 255, 0.022) 55%,
+    transparent 75%
+  );
+  /* From the outside in: the dark past the corners, the glass's rounded lip, and
+     the picture's glow caught in it. All of it stays within the gutter. */
+  box-shadow:
+    0 0 0 100px #000,
+    inset 0 0 calc(var(--gutter) * 0.35) 1px #000,
+    inset 0 0 calc(var(--gutter) * 1.1) var(--crt-glow-soft);
+}

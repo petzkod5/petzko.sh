@@ -1,6 +1,7 @@
 interface AppEnv {
   buildEnv?: string
   clusterId?: string
+  deskExperience?: unknown
 }
 
 const runtime =
@@ -21,6 +22,13 @@ export const buildEnv = runtime.buildEnv || 'dev'
  * during a multi-cluster failover. Empty in local dev / unset deployments.
  */
 export const servingCluster = runtime.clusterId || ''
+
+/**
+ * The runtime switch for the desk experience, injected at container startup into
+ * /config.js from the DESK_EXPERIENCE env (see deploy/README.md). Only an
+ * explicit "on" turns it on; missing or unexpected values mean off.
+ */
+export const deskExperience = runtime.deskExperience === 'on'
 
 /**
  * App version, baked in at build time from package.json (bumped per release by

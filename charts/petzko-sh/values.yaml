@@ -25,6 +25,10 @@ buildEnv: dev
 # in the environment overlays.
 clusterId: ""
 
+# Runtime switch for the desk experience, written into /config.js at container
+# start. "on" turns it on; anything else is off, which is today's site.
+deskExperience: "off"
+
 # ── Telemetry collector ───────────────────────────────────────────────────────
 # Optional pod that scrapes the in-cluster Prometheus and pushes a sanitized
 # fleet snapshot to the petzko-edge Worker (powers the :system dashboard).

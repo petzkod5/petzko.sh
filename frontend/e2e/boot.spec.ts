@@ -21,7 +21,9 @@ test.describe('with time under control', () => {
     // The splash holds for five seconds in all...
     await page.clock.runFor(1499)
     await expect(terminal.splash).toBeVisible()
+    await terminal.expectExperience('splash')
     await page.clock.runFor(1)
+    await terminal.expectExperience('assembling')
     await expect(terminal.footer).toContainText('constructing…')
     await expect(terminal.splash).toBeHidden()
 
@@ -29,6 +31,7 @@ test.describe('with time under control', () => {
     await page.clock.runFor(1799)
     await expect(terminal.footer).toContainText('constructing…')
     await page.clock.runFor(1)
+    await terminal.expectExperience('terminal')
     await expect(terminal.footer).not.toContainText('constructing…')
     await terminal.expectReady()
     await terminal.expectHome()

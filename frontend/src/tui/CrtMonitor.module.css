@@ -1,7 +1,5 @@
-/* ── Faux CRT monitor (DESIGN.md §6) ─────────────────────────────────────────
- * Plastic bezel + phosphor screen with scanlines, vignette, scan sweep, and a
- * subtle flicker. Green-phosphor theme. Reproduces the cool-retro-term look in
- * pure CSS (no shaders).
+/* ── Faux CRT monitor ────────────────────────────────────────────────────────
+ * The plastic bezel around the screen. The picture itself is in CrtScreen.
  * ────────────────────────────────────────────────────────────────────────── */
 
 .bezel {
@@ -21,94 +19,12 @@
 
 /* ── Screen ── */
 .screen {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
   border-radius: clamp(8px, 1.2vmin, 14px);
   border: 2px solid #060807;
-  background: radial-gradient(
-    ellipse at center,
-    var(--crt-screen-tint) 0%,
-    var(--color-bg) 58%,
-    var(--crt-screen-edge) 100%
-  );
   box-shadow:
     inset 0 0 70px rgba(0, 0, 0, 0.9),
     inset 0 0 22px var(--crt-glow-soft);
   animation: power-on 850ms ease-out 1;
-}
-
-/* ── Content (children) ── */
-.content {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  padding: clamp(12px, 2vmin, 24px);
-  overflow: hidden;
-  color: var(--color-text-body);
-  text-shadow: 0 0 4px var(--crt-glow);
-}
-
-/* ── Slow scan sweep — the moving bright band ── */
-.sweep {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 38%;
-  z-index: 2;
-  pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    color-mix(in srgb, var(--crt-glow) 11%, transparent),
-    transparent
-  );
-  animation: sweep 7s linear infinite;
-}
-
-/* ── Scanlines ── */
-.scanlines {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0) 0,
-    rgba(0, 0, 0, 0) 2px,
-    rgba(0, 0, 0, 0.3) 3px,
-    rgba(0, 0, 0, 0.3) 3.5px
-  );
-  opacity: 0.5;
-}
-
-/* ── Buzz / flicker ── */
-.flicker {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  pointer-events: none;
-  /* Plain translucent phosphor pulse — no mix-blend-mode, which caused stale
-     backdrop repaints (ghost tiles) when content changed beneath it. */
-  background: var(--crt-glow);
-  opacity: 0.03;
-  animation: flicker 110ms steps(2) infinite;
-}
-
-/* ── Vignette / curvature ── */
-.vignette {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  pointer-events: none;
-  border-radius: inherit;
-  background: radial-gradient(
-    ellipse at center,
-    transparent 52%,
-    rgba(0, 0, 0, 0.55) 100%
-  );
 }
 
 /* ── Bezel furniture ── */
@@ -134,27 +50,6 @@
 }
 
 /* ── Keyframes ── */
-@keyframes sweep {
-  from {
-    transform: translateY(-100%);
-  }
-  to {
-    transform: translateY(280%);
-  }
-}
-
-@keyframes flicker {
-  0% {
-    opacity: 0.02;
-  }
-  50% {
-    opacity: 0.05;
-  }
-  100% {
-    opacity: 0.03;
-  }
-}
-
 @keyframes power-on {
   0% {
     transform: scaleY(0.004) scaleX(1);
@@ -179,10 +74,5 @@
 @media (prefers-reduced-motion: reduce) {
   .screen {
     animation: none;
-  }
-  .sweep,
-  .flicker {
-    animation: none;
-    opacity: 0;
   }
 }

@@ -4,6 +4,9 @@ buildEnv: staging
 # Served from the homelab cluster.
 clusterId: rivendell
 
+# Preview the new experience here; production stays on the chart's "off".
+deskExperience: "on"
+
 image:
   # Auto-bumped to the latest release by semantic-release on each release
   # (see .releaserc.json). Immutable semver tag → no pull policy override needed.

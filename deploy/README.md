@@ -37,6 +37,24 @@ ArgoCD then pulls the chart from this repo, renders the matching value overlay
 | staging | `petzko-staging` | `petzko.home.local` | `web`       | semver, auto-bumped   |
 | prod    | `petzko-prod`    | `petzko.sh`         | `websecure` | semver, pinned manual |
 
+## The desk experience switch
+
+`deskExperience` in the chart values turns the new full-window experience on or
+off without a new image. Only `"on"` turns it on. Anything else, including
+leaving it out, is off, which is today's site.
+
+| Where       | Setting | How to change it                                            |
+| ----------- | ------- | ----------------------------------------------------------- |
+| chart       | off     | `deskExperience` in `values.yaml`, the default for all       |
+| staging     | on      | `deskExperience` in `values-staging.yaml`                   |
+| prod        | off     | takes the default until launch; set it in `values-prod.yaml` |
+| local dev   | off     | `deskExperience` in `frontend/public/config.js`, and reload |
+| `docker run` | off     | `-e DESK_EXPERIENCE=on`                                     |
+
+The chart passes it to the container as `DESK_EXPERIENCE`, and the container
+writes it into `/config.js` when it starts. Images from before the switch
+existed ignore it.
+
 ## Versioning & promotion
 
 Releases are cut by semantic-release from conventional commits on `main` (see
