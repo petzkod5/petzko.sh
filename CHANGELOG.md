@@ -1,3 +1,10 @@
+# [1.31.0](https://github.com/petzkod5/petzko.sh/compare/v1.30.1...v1.31.0) (2026-12-27)
+
+
+### Features
+
+* put the vintage computer on the desk ([#74](https://github.com/petzkod5/petzko.sh/issues/74)) ([398b6cf](https://github.com/petzkod5/petzko.sh/commit/398b6cf23d550227de971e7bed94b1f9587f978b))
+
 ## [1.30.1](https://github.com/petzkod5/petzko.sh/compare/v1.30.0...v1.30.1) (2026-12-27)
 
 
