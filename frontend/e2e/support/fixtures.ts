@@ -10,20 +10,20 @@ interface Fixtures {
 
 /**
  * Use this `test` in every spec. It cuts the page off from the real network and
- * fails the test on any unstubbed request or uncaught page error.
+ * fails the test on any unstubbed request, missing file or uncaught page error.
+ * A test that expects one takes it out of `backend.unexpected` or
+ * `backend.pageErrors` itself.
  */
 export const test = base.extend<Fixtures>({
   backend: [
     async ({ context, baseURL }, use) => {
       const backend = new Backend()
-      const errors: string[] = []
-      context.on('weberror', (e) => errors.push(String(e.error())))
       await backend.attach(context, baseURL!)
 
       await use(backend)
 
-      expect(backend.unexpected, 'requests that no stub covers').toEqual([])
-      expect(errors, 'uncaught errors in the page').toEqual([])
+      expect(backend.unexpected, 'unstubbed requests and missing files').toEqual([])
+      expect(backend.pageErrors, 'uncaught errors in the page').toEqual([])
     },
     { auto: true },
   ],

@@ -98,6 +98,10 @@ test('a linked project opens in a new tab', async ({ page, backend, terminal }) 
   await terminal.press('Enter')
   await expect((await popup).getByText('the repository')).toBeVisible()
   await terminal.expectSection('portfolio')
+
+  const clicked = page.waitForEvent('popup')
+  await terminal.panel.getByText('Test Project One').click()
+  await expect((await clicked).getByText('the repository')).toBeVisible()
 })
 
 test('contact tiles are chosen with the arrows and copy a handle', async ({
@@ -118,6 +122,30 @@ test('contact tiles are chosen with the arrows and copy a handle', async ({
 
   await terminal.press('ArrowLeft')
   await expect(terminal.selectedTile()).toContainText('github')
+})
+
+test('tiles in a single column answer to j, k, G, g and a click', async ({
+  context,
+  page,
+  terminal,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.setViewportSize({ width: 412, height: 915 })
+  await terminal.open()
+  await terminal.press('c')
+  await expect(terminal.selectedTile()).toContainText('github')
+  for (const [key, selected] of [
+    ['j', 'discord'],
+    ['k', 'github'],
+    ['G', 'discord'],
+    ['g', 'github'],
+  ] as const) {
+    await terminal.press(key)
+    await expect(terminal.selectedTile()).toContainText(selected)
+  }
+
+  await terminal.panel.getByText('discord').click()
+  await expect(terminal.panel.getByText('copied!')).toBeVisible()
 })
 
 test('the resume downloads', async ({ page, terminal }) => {

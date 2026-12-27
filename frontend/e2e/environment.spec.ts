@@ -86,6 +86,21 @@ test('unstubbed requests are blocked and recorded', async ({ page, backend, term
   ])
 })
 
+test('missing files and page errors are recorded', async ({ page, backend, terminal }) => {
+  await terminal.open()
+  await page.evaluate(async () => {
+    await fetch('/assets/missing.js')
+    setTimeout(() => {
+      throw new Error('boom')
+    })
+  })
+
+  await expect.poll(() => backend.unexpected).toEqual(['404 /assets/missing.js'])
+  await expect.poll(() => backend.pageErrors).toEqual(['Error: boom'])
+  backend.unexpected.length = 0
+  backend.pageErrors.length = 0
+})
+
 test('a page load counts one visit', async ({ backend, terminal }) => {
   await terminal.open()
   await expect.poll(() => backend.requests).toContain('POST /api/visit')

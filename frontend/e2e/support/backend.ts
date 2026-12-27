@@ -29,8 +29,10 @@ export class Backend {
 
   /** Every request that reached a stub, as "METHOD /path", in order. */
   readonly requests: string[] = []
-  /** Requests that nothing stubbed. */
+  /** Requests that nothing stubbed, and files missing from the build ("404 /path"). */
   readonly unexpected: string[] = []
+  /** Uncaught errors in the page. */
+  readonly pageErrors: string[] = []
 
   private readonly sockets = new Map<string, Set<WebSocketRoute>>()
   private offline = false
@@ -81,6 +83,14 @@ export class Backend {
     const site = new URL(baseURL)
     await context.route('**/*', (route) => this.handle(route, site))
     await context.routeWebSocket(/.*/, (ws) => this.connect(ws, site))
+    context.on('weberror', (e) => this.pageErrors.push(String(e.error())))
+    context.on('response', (response) => {
+      const url = new URL(response.url())
+      const stubbed = this.handlers.has(`${response.request().method()} ${url.pathname}`)
+      if (response.status() === 404 && url.origin === site.origin && !stubbed) {
+        this.unexpected.push(`404 ${url.pathname}`)
+      }
+    })
   }
 
   private async handle(route: Route, site: URL) {

@@ -27,7 +27,8 @@ export type ThemeName = (typeof THEMES)[number]['name']
  */
 export async function freezeTime(page: Page) {
   await page.clock.install({ time: 0 })
-  await page.clock.pauseAt(1000)
+  // The clock runs until this call, so aim well past however long that takes.
+  await page.clock.pauseAt(60_000)
 }
 
 /** The terminal as a visitor sees and drives it. */

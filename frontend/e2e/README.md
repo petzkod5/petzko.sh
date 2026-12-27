@@ -26,9 +26,10 @@ npx playwright show-report        # last run's report, with traces of failures
 
 ## Writing tests
 
-- Import `test` and `expect` from `support/fixtures`. Its `backend` is always on: the page can't reach the real network, and any request nobody stubbed, or any uncaught page error, fails the test.
+- Import `test` and `expect` from `support/fixtures`. Its `backend` is always on: the page can't reach the real network, and any request nobody stubbed, any file missing from the build, and any uncaught page error fails the test. A test that expects one removes it from `backend.unexpected` or `backend.pageErrors`.
 - Change what the site is told through `backend` before opening the page: set `stats`, `content`, `admin`, `runtimeConfig` and so on, or replace a response with `backend.on('GET /api/stats', () => ({ status: 500 }))`. A handler may wait on a promise, which stalls the response.
 - Open the site with `terminal.open()`. Reduced motion is the default, so it lands in the terminal without the splash. For the boot, set `reducedMotion: 'no-preference'` and use `freezeTime`, as `boot.spec.ts` does.
 - Assert what a visitor sees or does, not class names or component state.
 - Never sleep. Wait for something visible, or move the frozen clock.
+- When counting bytes, handle worker files separately: `request.sizes()` reported 0 for the 1 MB PDF worker script.
 - There are no retries, so a flaky test fails the build. Check a new one with `npx playwright test <spec> --repeat-each=20`.

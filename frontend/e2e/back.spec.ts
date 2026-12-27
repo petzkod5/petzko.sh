@@ -27,6 +27,9 @@ test('one Back returns home however many sections were jumped between', async ({
   await terminal.expectSection('system')
   await page.goBack()
   await terminal.expectHome()
+  // Nothing is left over: the next Back leaves the site.
+  await page.goBack()
+  await expect(page).toHaveURL('about:blank')
 })
 
 test('Back closes help first and keeps the section', async ({ page, terminal }) => {

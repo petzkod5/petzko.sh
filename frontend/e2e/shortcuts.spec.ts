@@ -118,6 +118,18 @@ test('S opens the shell, which runs commands', async ({ terminal }) => {
   await expect(terminal.shellInput).toBeHidden()
 })
 
+test('t and S work inside a section too', async ({ terminal }) => {
+  await terminal.press('a')
+  await terminal.expectSection('about')
+  await terminal.press('t')
+  await terminal.expectTheme('amber')
+  await terminal.press('S')
+  await expect(terminal.shellInput).toBeFocused()
+  await terminal.press('Escape')
+  await expect(terminal.shellInput).toBeHidden()
+  await terminal.expectSection('about')
+})
+
 test('the header buttons do what their keys do', async ({ terminal }) => {
   const button = (name: string) => terminal.header.getByRole('button', { name })
 

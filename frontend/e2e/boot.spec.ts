@@ -46,6 +46,16 @@ test.describe('with time under control', () => {
     await expect(terminal.splash).toBeVisible()
   })
 
+  test('a key press also skips the build animation', async ({ page, terminal }) => {
+    await page.clock.runFor(5000)
+    await expect(terminal.footer).toContainText('constructing…')
+    await terminal.press('x')
+    // Time stands still, so only the key can have ended it.
+    await expect(terminal.footer).not.toContainText('constructing…')
+    await terminal.expectReady()
+    await terminal.expectHome()
+  })
+
   const skips = {
     'a key press': (page: Page) => page.keyboard.press('a'),
     'a click anywhere': (page: Page) => page.mouse.click(400, 300),
