@@ -1,3 +1,10 @@
+# [1.27.0](https://github.com/petzkod5/petzko.sh/compare/v1.26.0...v1.27.0) (2026-12-27)
+
+
+### Features
+
+* show a first lit 3D room at /?preview=room ([#71](https://github.com/petzkod5/petzko.sh/issues/71)) ([420d9bc](https://github.com/petzkod5/petzko.sh/commit/420d9bc72753d331eade758fbc1fc4193665bc52))
+
 # [1.26.0](https://github.com/petzkod5/petzko.sh/compare/v1.25.4...v1.26.0) (2026-12-27)
 
 
