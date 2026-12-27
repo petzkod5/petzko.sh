@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions'
-import { dedup, prune, quantize, reorder, weld } from '@gltf-transform/functions'
+import { dedup, joinPrimitives, prune, quantize, reorder, weld } from '@gltf-transform/functions'
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer'
 import sharp from 'sharp'
 
@@ -16,13 +16,14 @@ export async function packModel(source, target) {
   for (const material of materials) {
     material.setExtension('KHR_materials_specular', null).setExtension('KHR_materials_ior', null)
   }
+  for (const mesh of document.getRoot().listMeshes()) mergeMaterials(document, mesh)
   await document.transform(
     dedup(),
     // Without keepAttributes the lightmap's UVs, which no material mentions, would be deleted.
     prune({ keepAttributes: true, keepExtras: true }),
     weld(),
     reorder({ encoder: MeshoptEncoder }),
-    quantize({ quantizePosition: 14, quantizeTexcoord: 14, quantizeNormal: 10 }),
+    quantize({ quantizePosition: 14, quantizeTexcoord: 14, quantizeNormal: 10, quantizeColor: 12 }),
   )
   document
     .createExtension(EXTMeshoptCompression)
@@ -30,6 +31,39 @@ export async function packModel(source, target) {
     .setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER })
   await io.write(target, document)
   return materials.map((material) => material.getExtras().texture).filter(Boolean)
+}
+
+/**
+ * Draw what differs only in its numbers in one go. All materials with the same `merge` in their
+ * extras become one of that name, and every corner carries what it had: its color, and as `_FINISH`
+ * its roughness, how deep its bumps are and its metalness. The browser's part of the module has to
+ * read those; see parts/hardware.ts.
+ */
+function mergeMaterials(document, mesh) {
+  const groups = Map.groupBy(mesh.listPrimitives(), (primitive) => primitive.getMaterial()?.getExtras().merge)
+  groups.delete(undefined)
+  for (const [name, primitives] of groups) {
+    const { texture } = primitives[0].getMaterial().getExtras()
+    const shadow = primitives.some((primitive) => primitive.getMaterial().getExtras().shadow)
+    const material = document.createMaterial(name).setExtras(texture ? { texture, shadow } : { shadow })
+    for (const primitive of primitives) {
+      const old = primitive.getMaterial()
+      const count = primitive.getAttribute('POSITION').getCount()
+      const everywhere = (values) =>
+        document
+          .createAccessor()
+          .setType('VEC3')
+          .setArray(Float32Array.from({ length: 3 * count }, (_, i) => values[i % 3]))
+          .setBuffer(document.getRoot().listBuffers()[0])
+      const finish = [old.getRoughnessFactor(), old.getExtras().normalScale ?? 0, old.getMetallicFactor()]
+      primitive
+        .setAttribute('COLOR_0', everywhere(old.getBaseColorFactor()))
+        .setAttribute('_FINISH', everywhere(finish))
+        .setMaterial(material)
+    }
+    mesh.addPrimitive(joinPrimitives(primitives))
+    for (const primitive of primitives) mesh.removePrimitive(primitive)
+  }
 }
 
 /**

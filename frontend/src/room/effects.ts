@@ -219,6 +219,10 @@ class Glow extends BloomEffect {
  * From light to picture, the way film does it: AgX, with its contrast and colour adjusted, then
  * separate tints for the shadows and the lights, and blacks that keep a little light. The deepest
  * shades get less contrast and lose their colour, or warm wood in the shade would turn dark red.
+ *
+ * Alpha says how much of a pixel is room. The rest is a picture whose colours are already final, on
+ * the computer's glass right in front of the camera: it gets no haze, no bloom and only a plain
+ * curve, which agx.ts takes back.
  */
 const gradeShader = /* glsl */ `
 #include <tonemapping_pars_fragment>
@@ -227,21 +231,24 @@ const mat3 inset = mat3(0.856627153315983, 0.137318972929847, 0.11189821299995, 
 const mat3 outset = mat3(1.1271005818144368, -0.1413297634984383, -0.14132976349843826, -0.11060664309660323,
   1.157823702216272, -0.11060664309660294, -0.016493938717834573, -0.016493938717834257, 1.2519364065950405);
 void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
+  vec4 drawn = texture2D(inputBuffer, uv);
+  float room = min(drawn.a, 1.0);
   vec2 off = (uv - 0.5) * vec2(min(aspect, 1.0), min(1.0 / aspect, 1.0));
-  vec3 color = inputColor.rgb * ${float(scene.exposure)} * (1.0 - ${float(grade.vignette)} * smoothstep(0.1, 0.7, length(off)));
+  vec3 color = mix(drawn.rgb, inputColor.rgb, room);
+  color *= ${float(scene.exposure)} * (1.0 - room * ${float(grade.vignette)} * smoothstep(0.1, 0.7, length(off)));
   color = log2(max(inset * (LINEAR_SRGB_TO_LINEAR_REC2020 * color), 1e-10));
   color = agxDefaultContrastApprox(clamp((color + 12.47393) / 16.5, 0.0, 1.0));
   const vec3 luma = vec3(0.2126, 0.7152, 0.0722);
-  float deep = 1.0 - smoothstep(0.0, ${float(grade.deep.below)}, dot(color, luma));
+  float deep = room * (1.0 - smoothstep(0.0, ${float(grade.deep.below)}, dot(color, luma)));
   color = pow(max(color, 0.0), vec3(mix(${float(grade.contrast)}, ${float(grade.deep.contrast)}, deep)));
   float grey = dot(color, luma);
   color = mix(vec3(grey), color, mix(${float(grade.saturation)}, ${float(grade.deep.saturation)}, deep));
-  color *= mix(${vec3(grade.shadows)}, ${vec3(grade.lights)}, smoothstep(0.05, 0.7, grey));
-  color += ${vec3(grade.lift)} * (1.0 - color);
+  color *= mix(vec3(1.0), mix(${vec3(grade.shadows)}, ${vec3(grade.lights)}, smoothstep(0.05, 0.7, grey)), room);
+  color += room * ${vec3(grade.lift)} * (1.0 - color);
   color = clamp(LINEAR_REC2020_TO_LINEAR_SRGB * pow(max(outset * color, 0.0), vec3(2.2)), 0.0, 1.0);
   // Grain, which also hides the steps in smooth walls.
   float grain = rand(uv + fract(time)) - 0.5;
-  outputColor = vec4(max(color + grain * ${float(grade.grain)} * sqrt(color), 0.0), 1.0);
+  outputColor = vec4(max(color + room * grain * ${float(grade.grain)} * sqrt(color), 0.0), 1.0);
 }`
 
 /** Everything between the scene and the screen, and the shadows that are redrawn along the way. */

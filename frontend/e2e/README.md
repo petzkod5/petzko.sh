@@ -18,6 +18,7 @@ npx playwright show-report        # last run's report, with traces of failures
 | `boot.spec.ts` | Splash to terminal, skipping, reduced motion |
 | `experience.spec.ts` | The desk experience switch: on, off, missing, invalid; the full-window terminal |
 | `room.spec.ts` | The 3D room preview: where it works, what it downloads, what happens when it can't |
+| `screen.spec.ts` | The glass of the computer in the 3D room, off and on. It builds the room's own page, `room.html` |
 | `sections.spec.ts` | Every section, by shortcut, click and command; live data; the API being down |
 | `shortcuts.spec.ts` | The shortcuts listed in help, the command line, the shell |
 | `themes.spec.ts` | All four themes and how they are saved |

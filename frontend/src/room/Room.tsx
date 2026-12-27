@@ -17,6 +17,7 @@ import {
   type PerspectiveCamera,
   type Texture,
 } from 'three'
+import { powerOf, SCREEN_OFF, type Screen } from './crt'
 import { Dust } from './Dust'
 import { RoomEffects } from './effects'
 import type { Profile } from './files'
@@ -35,6 +36,7 @@ export interface View {
 /** What a module's browser code in parts/ is given. */
 export interface PartProps {
   module: RoomModule
+  screen: Screen
 }
 
 // A module that does more than stand there has a component in parts/<module>.tsx.
@@ -44,19 +46,11 @@ const parts = Object.fromEntries(
   ),
 )
 
-/** What the computer's screen shows. */
-export interface Screen {
-  /** From 0, a dead tube, to 1. */
-  power: number
-  /** The phosphor's color, in any form CSS knows. */
-  color: string
-}
-
 interface Props {
   profile: Profile
   /** Overrides the standing view. */
   view?: View
-  /** Off unless given. */
+  /** What the old monitor shows; off by default. */
   screen?: Screen
   /** Overrides what the profile spends on looks. It may change at any time. */
   quality?: Partial<Quality>
@@ -125,7 +119,8 @@ class Boundary extends Component<Pick<Props, 'onError'> & { children: ReactNode 
 
 type ContentsProps = Props & { quality: Quality; onPixelRatio: (ratio: number) => void; onCompiled: (compiled: boolean) => void }
 
-function Contents({ profile, view, screen, quality, onPixelRatio, onCompiled, onReady, onError }: ContentsProps) {
+function Contents(props: ContentsProps) {
+  const { profile, view, screen = SCREEN_OFF, quality, onPixelRatio, onCompiled, onReady, onError } = props
   const gl = useThree((state) => state.gl)
   const [room, setRoom] = useState<LoadedRoom>()
   const callbacks = useRef({ onReady, onError })
@@ -162,10 +157,11 @@ function Contents({ profile, view, screen, quality, onPixelRatio, onCompiled, on
     <>
       <Camera view={view} />
       <Resolution quality={quality} onChange={onPixelRatio} />
-      <ScreenGlow {...screen} />
+      <ScreenGlow screen={screen} />
       {room && (
         <Furnished
           room={room}
+          screen={screen}
           quality={quality}
           onCompiled={() => onCompiled(true)}
           onReady={() => !failed.current && callbacks.current.onReady?.()}
@@ -176,10 +172,10 @@ function Contents({ profile, view, screen, quality, onPixelRatio, onCompiled, on
   )
 }
 
-type FurnishedProps = { room: LoadedRoom; quality: Quality; onCompiled: () => void } & Required<Pick<Props, 'onReady' | 'onError'>>
+type FurnishedProps = { room: LoadedRoom; quality: Quality; onCompiled: () => void } & Required<Pick<Props, 'screen' | 'onReady' | 'onError'>>
 
 /** The room once every file has arrived. */
-function Furnished({ room, quality, onCompiled, onReady, onError }: FurnishedProps) {
+function Furnished({ room, screen, quality, onCompiled, onReady, onError }: FurnishedProps) {
   const { gl, scene: world, camera, invalidate, size, viewport } = useThree()
   const effects = useRef<RoomEffects>(null)
   const drawn = useRef(false)
@@ -237,7 +233,7 @@ function Furnished({ room, quality, onCompiled, onReady, onError }: FurnishedPro
           <group key={module.name}>
             {/* loadRoom frees these, so React Three Fiber mustn't. */}
             <primitive object={module.object} dispose={null} />
-            {Part && <Part module={module} />}
+            {Part && <Part module={module} screen={screen} />}
           </group>
         )
       })}
@@ -272,7 +268,9 @@ function Sun({ shadows }: { shadows: number }) {
 }
 
 /** The light that the computer's screen throws on the room. */
-function ScreenGlow({ power = 0, color = 'black' }: Partial<Screen>) {
+function ScreenGlow({ screen }: Pick<PartProps, 'screen'>) {
+  const { color } = screen
+  const power = powerOf(screen)
   const invalidate = useThree((state) => state.invalidate)
   useLayoutEffect(() => {
     const { r, g, b } = new Color(color)

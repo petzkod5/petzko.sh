@@ -1,4 +1,5 @@
 import { DoubleSide, ShaderChunk, Vector3, Vector4, type MeshStandardMaterial, type Texture } from 'three'
+import crt from './crt.json'
 import scene from './scene.json'
 
 /** scene.json is written in Blender's axes, Z up; three.js is Y up. */
@@ -107,12 +108,12 @@ float softShadow(sampler2D map, vec3 at, vec3 normal) {
 
 // The computer's glass is a glowing panel: it lights surfaces, and shows in the shiny ones.
 const SCREEN_LIGHT = (() => {
-  const tilt = (screen.tilt * Math.PI) / 180
+  const tilt = (crt.tilt * Math.PI) / 180
   const facing = vec3(fromBlender([0, -Math.cos(tilt), Math.sin(tilt)]))
   const up = vec3(fromBlender([0, Math.sin(tilt), Math.cos(tilt)]))
-  const at = vec3(fromBlender(screen.position))
-  const [w, h] = screen.size
-  const deskFront = vec3(fromBlender([screen.position[0], desk.y[0] + 0.12, desk.top]))
+  const at = vec3(fromBlender(crt.center))
+  const [w, h] = crt.picture
+  const deskFront = vec3(fromBlender([crt.center[0], desk.y[0] + 0.12, desk.top]))
   return /* glsl */ `
 uniform vec3 screenGlow;
 // How much of a panel's light lands on a surface.
@@ -124,7 +125,7 @@ float fromPanel(vec3 point, vec3 normal, vec3 at, vec3 facing, float area) {
 }
 // The desk keeps the light from the floor below it.
 float pastDesk(vec3 point) {
-  float t = (${float(desk.top)} - point.y) / (${float(screen.position[2])} - point.y);
+  float t = (${float(desk.top)} - point.y) / (${float(crt.center[2])} - point.y);
   if (t <= 0.02 || t >= 1.0) return 1.0; // the desk itself is lit
   vec3 hit = mix(point, ${at}, t);
   float blur = 0.01 + 0.2 * t;
@@ -140,8 +141,10 @@ void addScreenLight(vec3 point, vec3 normal, vec3 ray, float roughness, inout ve
   float reach = dot(${at} - point, ${facing}) / along;
   if (along >= 0.0 || reach <= 0.0) return;
   vec3 hit = point + ray * reach - ${at};
-  float blur = 0.004 + reach * (0.02 + 1.3 * roughness * roughness);
-  radiance += screenGlow * open * band(hit.x, ${float(-w / 2)}, ${float(w / 2)}, blur)
+  float spread = 0.02 + 1.3 * roughness * roughness;
+  float blur = 0.004 + reach * spread;
+  // The nearer a ray runs alongside the glass, the more of what a rough surface gathers misses it.
+  radiance += screenGlow * open * smoothstep(0.0, spread, -along) * band(hit.x, ${float(-w / 2)}, ${float(w / 2)}, blur)
     * band(dot(hit, ${up}), ${float(-h / 2)}, ${float(h / 2)}, blur);
 }
 `
