@@ -107,7 +107,7 @@ The ranks are white, blue, purple, brown and black, with 0 to 4 stripes. The rac
 
 Useful to know:
 
-- **Things that move** take `baked=False`. They are exported as separate objects under their own name, lit live, and leave no shadow in the lightmaps. Instead they shade the floor under them live, unless their mesh has `castShadow` off.
+- **Things that move** take `baked=False`. They are exported as separate objects under their own name, lit live, and leave no shadow in the lightmaps. Instead they shade the floor under them live, unless their mesh has `castShadow` off. That shade follows when they move, appear or disappear, but not when only their geometry is swapped.
 - **Behaviour** goes in `parts/<name>.tsx`, a component that gets the loaded module. `curtain.tsx` replaces a material this way.
 - **Rendering is on demand.** Anything that animates has to call React Three Fiber's `invalidate`. The sun's shadows are only redrawn when something with `baked=False` moves.
 - **Things that the browser hides or recolours** go in a module of their own with `CHANGES = True`. They get a lightmap like anything else, but leave no shadow and no colour in those of other modules. `belts` does this.
