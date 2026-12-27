@@ -1,3 +1,10 @@
+# [1.29.0](https://github.com/petzkod5/petzko.sh/compare/v1.28.0...v1.29.0) (2026-12-27)
+
+
+### Features
+
+* light the room live, with sun shafts, bloom and screen glow ([#75](https://github.com/petzkod5/petzko.sh/issues/75)) ([e3695e7](https://github.com/petzkod5/petzko.sh/commit/e3695e7d47850a2d7aa360cd8c5e3008543ce4ea)), closes [#55](https://github.com/petzkod5/petzko.sh/issues/55)
+
 # [1.28.0](https://github.com/petzkod5/petzko.sh/compare/v1.27.0...v1.28.0) (2026-12-27)
 
 
