@@ -1,0 +1,23 @@
+{
+  "sources": {
+    "rough_linen": {
+      "page": "https://polyhaven.com/a/rough_linen",
+      "license": "CC0 1.0",
+      "files": {
+        "rough_linen_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_linen/rough_linen_diff_2k.jpg",
+          "sha256": "e71016e08dfebea1dd4e8a2a675e3b617a889a782af782f1abb795906f4db1b4"
+        }
+      }
+    }
+  },
+  "textures": {
+    "linen": {
+      "color": {
+        "from": "rough_linen/rough_linen_diff_2k.jpg",
+        "greyscale": true,
+        "normalise": true
+      }
+    }
+  }
+}

@@ -1,0 +1,83 @@
+# The room
+
+Scripts that build the 3D room for the desk experience: Blender makes the models and bakes their light, Node compresses the result, and the browser code in `../frontend/src/room` draws it.
+
+```sh
+cd room && npm ci
+export BLENDER=/path/to/blender     # Blender 4.5 LTS; the committed files came from 4.5.10
+npm run build                       # download, build, bake, compress: everything
+```
+
+Blender runs without a window and needs no add-ons; get it from [download.blender.org](https://download.blender.org/release/Blender4.5/). It uses the graphics card when it can (OptiX, CUDA, HIP, Metal, oneAPI) and the processor otherwise, which is much slower. Downloads and working files go to `room/.cache`, or to `ROOM_CACHE` if you set it. Allow half a gigabyte.
+
+The finished files land in `../frontend/src/room/assets` and are committed. Everything else is ignored by git.
+
+## Working on it
+
+```sh
+npm run preview -- desk             # only these modules, a rough bake
+npm run shoot                       # photograph the standing view, desktop and phone
+npm run shoot -- desk window        # named views
+npm run shoot -- "at=0,0,1.5&to=1,1.9,1&fov=40"
+```
+
+- A preview goes to `../frontend/src/room/preview`, which git ignores and the dev server prefers over the committed files. Delete that folder to see the committed ones again.
+- `npm run shoot` uses the installed Chrome and prints where the pictures are. To look around by hand, run `npm run dev` in `../frontend` and open `/room.html`, which takes the same views and options. They are listed in `../frontend/src/room/dev.tsx`. That page is never part of the build.
+- A preview is noisy and blotchy on thin parts. Judge shapes, colours and light from it, not fine detail.
+- Judge the look in the browser, never in a Blender render. Reflections and direct sun exist only in the browser.
+
+## How it fits together
+
+| Path | What it is |
+| --- | --- |
+| `modules/<name>/module.py` | One group of objects |
+| `modules/<name>/sources.json` | The files it downloads and the textures made from them |
+| `blender/kit.py` | The shapes and materials that modules are made of |
+| `blender/light.py` | The sky, the sun and the bakes |
+| `lib/` | Downloads, textures, compression |
+| `../frontend/src/room/scene.json` | Numbers Blender and the browser share: sun, sky, window, cameras |
+| `../frontend/src/room/parts/<name>.tsx` | Optional browser code for a module |
+
+Every module is built each time, because each one shades and colours the others. Only the modules you name are baked and written. Each has its own files:
+
+| File | Contents |
+| --- | --- |
+| `desktop/<module>.glb` | Models, compressed with meshopt |
+| `{desktop,phone}/<module>.light.avif` | Its lightmap |
+| `{desktop,phone}/<texture>-{color,normal,roughness}.ktx2` | Textures, shared by every module that uses them |
+| `{desktop,phone}/{probe,sky}.avif` | The room as seen in reflections, and the view outside. The pseudo-module `environment` |
+
+Lightmaps hold indirect light and shadow only. Direct sun is added live, so that it can fall on things that move. In Blender's axes, in metres, Z is up, +Y is the desk wall and +X is the window.
+
+## Adding a module
+
+1. Create `modules/<name>/module.py`:
+
+   ```python
+   """A stool."""
+   LIGHTMAP = 256  # pixels on a side at full quality
+
+
+   def build(kit, scene):
+       wood = kit.material('birch', color=(0.7, 0.5, 0.3), roughness=0.6)
+       kit.box('seat', (0.2, 0.3, 0.42), (0.5, 0.6, 0.45), wood, bevel=0.004)
+   ```
+
+   It needs no registration, in Blender or in the browser. `kit.py` documents the other shapes; `kit.mesh` takes any vertices and faces, so a module may build them any way it likes.
+
+2. For textures, add `sources.json` like the ones in the other modules. Leave `sha256` out at first: the build stops and prints it. Name the source in [`../ASSETS.md`](../ASSETS.md), or the build refuses to run.
+3. Run `npm run preview -- <name>` and `npm run shoot`.
+4. When it looks right, run `npm run build -- <name>` and commit only that module's files. Neighbouring lightmaps don't know about the new object yet; name the ones it visibly shades too, such as `shell`. The final bake of everything catches the rest.
+
+Useful to know:
+
+- **Things that move** take `baked=False`. They are exported as separate objects under their own name, lit live, and leave no shadow in the lightmaps.
+- **Behaviour** goes in `parts/<name>.tsx`, a component that gets the loaded module. `curtain.tsx` replaces a material this way.
+- **Rendering is on demand.** Anything that animates has to call React Three Fiber's `invalidate`.
+- **Materials are shared by name.** Two modules may define the same material if every value matches.
+- **A hole or a black patch** usually means faces that point the wrong way.
+- **Dark lines** along an edge come from faces that continue behind other objects: what is hidden gets baked too, and bleeds into the visible part. End the face where it disappears.
+- **Merge conflicts** in `assets/`: never merge these files by hand. Take either side, then rebuild the modules concerned.
+- **Rebuilds aren't byte-identical**, since bakes depend on the graphics card. Don't compare them by hash.
+
+An interactive Blender session, by hand or through an MCP server, is fine for trying things out. Nothing here needs one, and whatever comes of it has to end up in the scripts.
