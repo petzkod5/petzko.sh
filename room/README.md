@@ -117,7 +117,7 @@ Useful to know:
 - **Rendering is on demand.** Anything that animates has to call React Three Fiber's `invalidate`. The sun's shadows are only redrawn when something with `baked=False` moves.
 - **Things that the browser hides or recolours** go in a module of their own with `CHANGES = True`. They get a lightmap like anything else, but leave no shadow and no colour in those of other modules. `belts` does this.
 - **A picture that isn't a texture**: a material with `material['picture'] = 'file.avif'` shows that file from `../frontend/src/room`, as the poster does.
-- **Texture options** in `sources.json`, next to `size`: `part`, such as `[1, 0.5]`, keeps only that share of the image's width and height, for things too small to show all of it. The material's `tile` is then a width and a height. `fine` ships the color without the square blocks that show right in front of the camera, at about four times the bytes. Only the desk needs that.
+- **Texture options** in `sources.json`, next to `size`: `part`, such as `[1, 0.5]`, keeps only that share of the image's width and height, for things too small to show all of it. The material's `tile` is then a width and a height. `fine` compresses the color less, so that no square blocks show right in front of the camera. Only the desk needs that.
 - **What glows** should be brighter than `bloom.from` in `scene.json`, or it won't spread any light around it. White paint in the sun stays below that.
 - **The computer's screen** lights the desk through `Room`'s `screen` property: its power, from 0 to 1, and its colour. `phosphor()` gives the colour of the active theme.
 - **Costly effects** each have their own setting in `quality.ts`, and `Room`'s `quality` property overrides any of them while the room is open.

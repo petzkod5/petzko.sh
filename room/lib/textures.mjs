@@ -10,6 +10,8 @@ import { share } from './cache.mjs'
 /** Roughness and normals carry less visible detail than color, so they ship smaller. */
 const SCALE = { color: 1, normal: 1, roughness: 0.5 }
 const PHONE = 0.5
+/** How well each slot is compressed, up to 255. */
+const QUALITY = { color: 200, normal: 255, roughness: 128 }
 
 /**
  * Turn sources (from fetchSources) into the images both Blender and the browser use, so they agree
@@ -17,8 +19,7 @@ const PHONE = 0.5
  * Results are named by a hash of their recipe, and only made once.
  *
  * A texture's `part` keeps only that share of its width and height, from the top left, for things
- * too small to show more. `fine` ships a color without the square blocks that show up close, at about
- * four times the bytes.
+ * too small to show more. `fine` compresses the color less, so that no square blocks show up close.
  *
  * Returns, per texture and slot: `image` for Blender, and `ship(profile)`, which resolves to a
  * compressed KTX2 file.
@@ -42,9 +43,9 @@ export async function makeTextures(textures, sources, cache) {
 
         const ship = async (profile) => {
           const pixels = size * SCALE[slot] * (profile === 'phone' ? PHONE : 1)
-          const uastc = !!fine && slot === 'color'
-          const file = path.join(dir, `${name}-${slot}.${hash}.${pixels}${uastc ? '.fine' : ''}.ktx2`)
-          if (!existsSync(file)) await encode({ image, file, pixels, slot, uastc })
+          const quality = fine && slot === 'color' ? 255 : QUALITY[slot]
+          const file = path.join(dir, `${name}-${slot}.${hash}.${pixels}.q${quality}.ktx2`)
+          if (!existsSync(file)) await encode({ image, file, pixels, slot, quality })
           return file
         }
         ;(made[name] ??= {})[slot] = { image, ship }
