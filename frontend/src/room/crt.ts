@@ -10,9 +10,10 @@ export interface Screen {
    */
   power: number
   /**
-   * Fills the picture when there is no image: `#34f08a`, `rgb(52, 240, 138)`, `hsl(147 86% 57%)` or
-   * a CSS color name. three.js reads it, not the browser, so `var(--x)`, `oklch()` and
-   * `color-mix()` don't work; pass what `getComputedStyle` makes of them.
+   * Fills the picture when there is no image, and lights the desk either way: `#34f08a`,
+   * `rgb(52, 240, 138)`, `hsl(147, 86%, 57%)` or a CSS color name. three.js reads it, not the
+   * browser, so it needs those commas, and `var(--x)`, `oklch()` and `color-mix()` don't work.
+   * theme/phosphor.ts reads a theme's color.
    */
   color: string
   /**
@@ -20,8 +21,9 @@ export interface Screen {
    * `invalidate`.
    *
    * For a moving picture, leave `colorSpace` as a `CanvasTexture` has it from the start: unset.
-   * The glass then reads it as sRGB, like CSS. With `SRGBColorSpace` it looks the same, but every
-   * update takes the browser many times as long.
+   * The glass then reads it as sRGB, like CSS. With `SRGBColorSpace` it looks the same, but one
+   * update of 1024x768 pixels took 14 ms instead of 1.3. A canvas made for `willReadFrequently`
+   * loses most of that gain.
    */
   image?: Texture
 }
@@ -46,10 +48,11 @@ const normal = new Vector3(0, Math.sin(tilt), Math.cos(tilt))
  * up to `opening`, and then the bezel, which stands 10 mm in front of `center`.
  *
  * From afar, the room lights the glass and mirrors itself in it, which shows most in dark colors. As
- * the camera comes closer than `trueColors.fadeFrom`, that fades from a lit picture. Within
- * `trueColors.within` nothing of it is left: at full power, everything in the picture then has the
- * color CSS would give it, to within @ERROR@ of 255 in each channel. With a field of view of 40° or
- * more, that is before the picture can fill a window of any shape. A dead tube never stops mirroring.
+ * the camera comes closer than `trueColors.fadeFrom`, that fades from a lit picture, and with it the
+ * haze, the bloom and the film-like colors. Within `trueColors.within` nothing of it is left: at full
+ * power, everything in the picture then has the color CSS would give it, to within 1 of 255 in
+ * each channel. With a field of view of 40° or more, that is before the picture can fill a window of
+ * any shape. A dead tube never stops mirroring.
  */
 export const glass = {
   /** The middle of the glass, its foremost point. */

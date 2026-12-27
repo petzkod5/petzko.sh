@@ -141,8 +141,10 @@ void addScreenLight(vec3 point, vec3 normal, vec3 ray, float roughness, inout ve
   float reach = dot(${at} - point, ${facing}) / along;
   if (along >= 0.0 || reach <= 0.0) return;
   vec3 hit = point + ray * reach - ${at};
-  float blur = 0.004 + reach * (0.02 + 1.3 * roughness * roughness);
-  radiance += screenGlow * open * band(hit.x, ${float(-w / 2)}, ${float(w / 2)}, blur)
+  float spread = 0.02 + 1.3 * roughness * roughness;
+  float blur = 0.004 + reach * spread;
+  // The nearer a ray runs alongside the glass, the more of what a rough surface gathers misses it.
+  radiance += screenGlow * open * smoothstep(0.0, spread, -along) * band(hit.x, ${float(-w / 2)}, ${float(w / 2)}, blur)
     * band(dot(hit, ${up}), ${float(-h / 2)}, ${float(h / 2)}, blur);
 }
 `

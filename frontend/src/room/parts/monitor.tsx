@@ -15,6 +15,7 @@ import {
 } from 'three'
 import { UNDO_AGX } from '../agx'
 import { glass, powerOf, type Screen } from '../crt'
+import { extend, swap } from '../extend'
 import { fromBlender, lightMaterial } from '../lighting'
 import type { RoomModule } from '../loadRoom'
 import type { PartProps } from '../Room'
@@ -47,7 +48,6 @@ function createTube(module: RoomModule) {
   const exported = meshes[0].material
   const uniforms = {
     power: { value: 0 },
-    exposure: { value: scene.exposure },
     screenColor: { value: new Color() },
     screenImage: { value: null as Texture | null },
     hasImage: { value: false },
@@ -71,37 +71,29 @@ function createTube(module: RoomModule) {
     clearcoatRoughness: 0.03,
   })
   lightMaterial(material, module.light!.map, module.light!.range)
-  const light = material.onBeforeCompile
-  material.onBeforeCompile = (shader, gl) => {
-    light(shader, gl)
+  extend(material, 'glass', (shader) => {
     Object.assign(shader.uniforms, uniforms)
-    const patch = (stage: 'vertexShader' | 'fragmentShader', from: string, to: string) => {
-      if (!shader[stage].includes(from)) throw new Error(`The room's shader no longer contains: ${from}`)
-      shader[stage] = shader[stage].replace(from, to)
-    }
     // In glTF, V runs downwards.
-    patch('vertexShader', 'void main() {', 'varying vec2 vPicture;\nvoid main() {\nvPicture = vec2(uv.x, 1.0 - uv.y);')
-    patch('fragmentShader', 'void main() {', `${UNDO_AGX}${SCREEN}\nvoid main() {`)
-    patch('fragmentShader', '#include <color_fragment>', 'diffuseColor.rgb *= mix(0.25, 1.0, insidePicture()) * roomOnGlass();')
-    patch(
-      'fragmentShader',
-      '#include <lights_physical_fragment>',
-      '#include <lights_physical_fragment>\nmaterial.clearcoat *= roomOnGlass();',
+    shader.vertexShader = swap(
+      shader.vertexShader,
+      'void main() {',
+      'varying vec2 vPicture;\nvoid main() {\nvPicture = vec2(uv.x, 1.0 - uv.y);',
     )
-    // Exact, because the smallest error in a mirror shows.
-    patch(
-      'fragmentShader',
-      '#include <clearcoat_normal_fragment_begin>',
-      'vec3 clearcoatNormal = normalize((viewMatrix * vec4(vRoomPosition - curvatureCenter, 0.0)).xyz);',
-    )
-    patch('fragmentShader', '#include <emissivemap_fragment>', 'totalEmissiveRadiance = screenLight();')
-    patch(
-      'fragmentShader',
-      'clearcoatRadiance += getIBLRadiance( geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness );',
-      'clearcoatRadiance += mirroredRoom(geometryViewDir, geometryClearcoatNormal);',
-    )
-  }
-  material.customProgramCacheKey = () => 'room:glass'
+    const changes = {
+      'void main() {': `${UNDO_AGX}${SCREEN}\nvoid main() {`,
+      '#include <color_fragment>': 'diffuseColor.rgb *= mix(0.25, mix(1.0, 0.3, power), insidePicture()) * roomOnGlass();',
+      '#include <lights_physical_fragment>':
+        '#include <lights_physical_fragment>\nmaterial.clearcoat *= roomOnGlass();',
+      // Exact, because the smallest error in a mirror shows.
+      '#include <clearcoat_normal_fragment_begin>':
+        'vec3 clearcoatNormal = normalize((viewMatrix * vec4(vRoomPosition - curvatureCenter, 0.0)).xyz);',
+      '#include <emissivemap_fragment>': 'totalEmissiveRadiance = screenLight();',
+      'clearcoatRadiance += getIBLRadiance( geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness );':
+        'clearcoatRadiance += mirroredRoom(geometryViewDir, geometryClearcoatNormal);',
+      '#include <opaque_fragment>': '#include <opaque_fragment>\ngl_FragColor.a = mix(1.0, roomOnGlass(), insidePicture());',
+    }
+    for (const [from, to] of Object.entries(changes)) shader.fragmentShader = swap(shader.fragmentShader, from, to)
+  })
 
   let mirror: WebGLCubeRenderTarget | undefined
   return {
@@ -149,7 +141,6 @@ function createTube(module: RoomModule) {
 
 const SCREEN = /* glsl */ `
 uniform float power;
-uniform float exposure;
 uniform vec3 screenColor;
 uniform sampler2D screenImage;
 uniform bool hasImage;
@@ -187,7 +178,7 @@ vec3 screenLight() {
   vec2 off = vPicture * 2.0 - 1.0;
   light *= 1.0 - 0.05 * dot(off, off) * roomOnGlass();
   float spill = 0.05 * exp(-max(toEdge(), 0.0) / 0.0015);
-  return undoAgx(power * mix(screenColor * spill, light, insidePicture())) / exposure;
+  return undoAgx(power * mix(screenColor * spill, light, insidePicture()), mix(1.0, roomOnGlass(), insidePicture()));
 }
 vec3 mirroredRoom(vec3 towardsEye, vec3 normal) {
   vec3 ray = transformDirectionByInverseViewMatrix(reflect(-towardsEye, normal), viewMatrix);

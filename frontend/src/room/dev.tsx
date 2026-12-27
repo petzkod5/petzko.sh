@@ -2,14 +2,15 @@
 //   ?view=desk            one of the views below
 //   ?at=x,y,z&to=x,y,z&fov=40   any other view, in Blender's metres
 //   ?profile=phone        the phone files
-//   ?power=1&theme=amber  switch the monitor on, in a theme's color; &color= any other, &card a test card
+//   ?power=1&theme=amber  switch the monitor on, in a theme's color; &color= any other
+//   ?power=1&card         a test card instead, or &card=colors for the theme's colors in four stripes
 //   ?set=exposure:0.8     try another number from scene.json; repeat for more
 //   ?quality=shafts:0     try another setting from quality.ts; repeat for more
 //   ?play                 draw all the time, not only when something changes
 import { invalidate } from '@react-three/fiber'
 import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { CanvasTexture, SRGBColorSpace } from 'three'
+import { CanvasTexture } from 'three'
 import '../theme/theme.css'
 import { phosphor } from '../theme/phosphor'
 import type { Screen } from './crt'
@@ -70,9 +71,19 @@ function testCard() {
   pen.font = '64px monospace'
   pen.fillText('TOP LEFT', 300, 180)
   pen.fillText('petzko BIOS v1.96  640K OK', 330, 620)
-  const texture = new CanvasTexture(canvas)
-  texture.colorSpace = SRGBColorSpace
-  return texture
+  return new CanvasTexture(canvas)
+}
+
+/** To see whether the glass shows colors as CSS does. */
+function stripes() {
+  const canvas = document.createElement('canvas')
+  const pen = canvas.getContext('2d')!
+  const theme = getComputedStyle(document.documentElement)
+  for (const [i, name] of ['bg', 'text-body', 'text-secondary', 'highlight'].entries()) {
+    pen.fillStyle = theme.getPropertyValue(`--color-${name}`)
+    pen.fillRect((i * canvas.width) / 4, 0, canvas.width / 4, canvas.height)
+  }
+  return new CanvasTexture(canvas)
 }
 
 function Page() {
@@ -88,7 +99,7 @@ function Page() {
         ? {
             power: Number(query.get('power')),
             color: query.get('color') ?? phosphor(),
-            image: query.has('card') ? testCard() : undefined,
+            image: query.has('card') ? (query.get('card') === 'colors' ? stripes() : testCard()) : undefined,
           }
         : undefined,
   )

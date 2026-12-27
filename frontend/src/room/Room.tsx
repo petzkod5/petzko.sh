@@ -17,7 +17,7 @@ import {
   type PerspectiveCamera,
   type Texture,
 } from 'three'
-import { SCREEN_OFF, type Screen } from './crt'
+import { powerOf, SCREEN_OFF, type Screen } from './crt'
 import { Dust } from './Dust'
 import { RoomEffects } from './effects'
 import type { Profile } from './files'
@@ -157,7 +157,7 @@ function Contents(props: ContentsProps) {
     <>
       <Camera view={view} />
       <Resolution quality={quality} onChange={onPixelRatio} />
-      <ScreenGlow {...screen} />
+      <ScreenGlow screen={screen} />
       {room && (
         <Furnished
           room={room}
@@ -268,7 +268,9 @@ function Sun({ shadows }: { shadows: number }) {
 }
 
 /** The light that the computer's screen throws on the room. */
-function ScreenGlow({ power, color }: Screen) {
+function ScreenGlow({ screen }: Pick<PartProps, 'screen'>) {
+  const { color } = screen
+  const power = powerOf(screen)
   const invalidate = useThree((state) => state.invalidate)
   useLayoutEffect(() => {
     const { r, g, b } = new Color(color)
