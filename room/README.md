@@ -62,7 +62,7 @@ The picture is a file of its own. Nothing else holds a copy of it, and the light
 npm run poster -- path/to/picture.jpg
 ```
 
-This crops the middle of the picture to a one-sheet's 27 by 40, makes it 675 by 1000 pixels and replaces `../frontend/src/room/poster.avif`. Replacing that file by hand works too. Then correct the notice in [`../ASSETS.md`](../ASSETS.md#the-poster), and look at it with `npm run shoot`.
+This crops the middle of the picture to a one-sheet's 27 by 40, makes it 675 by 1000 pixels and replaces `../frontend/src/room/poster.avif`. Replacing that file by hand works too, but then the picture must already be 27 by 40, or it will look stretched. Then correct the notice in [`../ASSETS.md`](../ASSETS.md#the-poster), and look at it with `npm run shoot`.
 
 ## Changing the belts
 

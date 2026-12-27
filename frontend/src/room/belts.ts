@@ -17,4 +17,5 @@ export interface Belt {
   rank: 'white' | 'blue' | 'purple' | 'brown' | 'black'
   stripes: 0 | 1 | 2 | 3 | 4
 }
-type Rack = [Belt?, Belt?, Belt?, Belt?, Belt?]
+/** Up to five belts, with no gaps between them. */
+type Rack = [] | [Belt] | [Belt, Belt] | [Belt, Belt, Belt] | [Belt, Belt, Belt, Belt] | [Belt, Belt, Belt, Belt, Belt]

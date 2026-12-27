@@ -16,15 +16,18 @@ import { belts, type Belt } from '../belts'
 import type { PartProps } from '../Room'
 import scene from '../scene.json'
 
+const BLACK = '#0d0e13'
+
 /** The cotton and the rank bar, a little brighter than life because the evening light is so warm. */
 const RANKS: Record<Belt['rank'], { cotton: string; bar: string }> = {
-  white: { cotton: '#e6e0d0', bar: '#17171a' },
-  blue: { cotton: '#2259c8', bar: '#17171a' },
-  purple: { cotton: '#5f2dc0', bar: '#17171a' },
-  brown: { cotton: '#5c321a', bar: '#17171a' },
-  black: { cotton: '#1d1d21', bar: '#b8141a' },
+  white: { cotton: '#e6e0d0', bar: BLACK },
+  blue: { cotton: '#2259c8', bar: BLACK },
+  purple: { cotton: '#5f2dc0', bar: BLACK },
+  brown: { cotton: '#5c321a', bar: BLACK },
+  black: { cotton: BLACK, bar: '#b8141a' },
 }
 const PLACES = 5
+const shown: readonly (Belt | undefined)[] = belts
 const TAPE = '#ece8dd'
 
 const ROWS = 9
@@ -33,7 +36,7 @@ const STITCHES = 10
 /** Shows the belts listed in ../belts.ts, and draws what is too fine to model: stitching, wear and stripes. */
 export default function Belts({ module }: PartProps) {
   useEffect(() => {
-    check(belts)
+    check(shown)
     const made = [stitching(1), stitching(2.5)]
     const [relief, barRelief] = made
     module.object.traverse((node) => {
@@ -41,7 +44,7 @@ export default function Belts({ module }: PartProps) {
       const material = node.material as MeshStandardMaterial
       const [, bar, place] = /^belt-(bar-)?(\d)$/.exec(material.name) ?? []
       if (!place) return
-      const belt = belts[Number(place)]
+      const belt = shown[Number(place)]
       node.visible = belt !== undefined
       if (!belt) return
       const { cotton, bar: barColor } = RANKS[belt.rank]
@@ -50,6 +53,7 @@ export default function Belts({ module }: PartProps) {
       material.color.set(1, 1, 1)
       material.map = cloth
       material.normalMap = bar ? barRelief : relief
+      makeMatt(material)
       material.needsUpdate = true
     })
     return () => made.forEach((texture) => texture.dispose())
@@ -57,12 +61,12 @@ export default function Belts({ module }: PartProps) {
 
   // The bake leaves no shadow of what can change, so each belt on show brings its own soft one.
   const shadows = useMemo(() => {
-    const shown: Vector3[] = []
+    const centers: Vector3[] = []
     module.object.traverse((node) => {
       const [, place] = /^belt-(\d)$/.exec(node instanceof Mesh ? node.material.name : '') ?? []
-      if (place && belts[Number(place)]) shown.push(new Box3().setFromObject(node).getCenter(new Vector3()))
+      if (place && shown[Number(place)]) centers.push(new Box3().setFromObject(node).getCenter(new Vector3()))
     })
-    return shown.map(({ x, y }) => new Vector3(x, y - 0.02, 0.0015 - scene.room.max[1]))
+    return centers.map(({ x, y }) => new Vector3(x, y - 0.02, 0.0015 - scene.room.max[1]))
   }, [module])
   return shadows.map((position) => (
     <mesh key={position.x} position={position}>
@@ -88,6 +92,22 @@ void main() {
   gl_FragColor = vec4(0.0, 0.0, 0.0, 0.34 * edge);
 }
 `
+
+/** Cotton hardly shines. three.js gives everything the gloss of plastic, which turns black brown in the sun. */
+function makeMatt(material: MeshStandardMaterial) {
+  if (material.customProgramCacheKey() === 'room:cotton') return
+  const lit = material.onBeforeCompile
+  material.onBeforeCompile = (shader, gl) => {
+    lit(shader, gl)
+    const from = '#include <lights_physical_fragment>'
+    if (!shader.fragmentShader.includes(from)) throw new Error(`The room's shader no longer contains: ${from}`)
+    shader.fragmentShader = shader.fragmentShader.replace(
+      from,
+      `${from}\nmaterial.specularColor = material.specularColorBlended = vec3(0.006);`,
+    )
+  }
+  material.customProgramCacheKey = () => 'room:cotton'
+}
 
 /** The type checker catches these too, but not on the dev server. */
 function check(list: readonly (Belt | undefined)[]) {
@@ -127,7 +147,9 @@ function stitching(times: number) {
 function worn(dye: string, amount: number, widths: number, stripes = 0) {
   const [width, height] = [64, widths === 1 ? 256 : 1024]
   const color = new Color(dye)
-  const [pale, tape] = [color.clone().lerp(new Color('#cfd0cc'), 0.5), new Color(TAPE)]
+  // Black fades to charcoal, and never as far as the paler dyes, or it turns brown in the sun.
+  const fade = dye === BLACK ? 0.09 : 0.5
+  const [pale, tape] = [color.clone().lerp(new Color('#cfd0cc'), fade), new Color(TAPE)]
   const mixed = new Color()
   const map = texture(width, height, 1 / widths, (i, j) => {
     const [x, y] = [(i + 0.5) / width, j / height]
