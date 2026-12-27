@@ -4,8 +4,7 @@
 //   ?profile=phone        the phone files
 //   ?set=exposure:0.8     try another number from scene.json; repeat for more
 //   ?quality=shafts:0     try another setting from quality.ts; repeat for more
-//   ?screen=1             the computer's screen, from 0 (off) to 1
-//   ?theme=amber          and its color
+//   ?power=1&theme=amber  the light of the computer's screen, from 0 (off) to 1, in a theme's color
 //   ?play                 draw all the time, not only when something changes
 import { invalidate } from '@react-three/fiber'
 import { StrictMode, useState } from 'react'
@@ -45,7 +44,7 @@ for (const change of query.getAll('set')) {
 const { default: Room } = await import('./Room')
 
 document.documentElement.dataset.theme = query.get('theme') ?? 'green'
-const screen = { power: Number(query.get('screen')), color: phosphor() }
+const screen = { power: Number(query.get('power')), color: phosphor() }
 
 function Page() {
   const numbers = (name: string) => query.get(name)?.split(',').map(Number)

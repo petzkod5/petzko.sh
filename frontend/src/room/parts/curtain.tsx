@@ -41,8 +41,8 @@ void main() {
   vec3 view = normalize(vPosition - cameraPosition);
   // The fine weave blurs away from across the room, so coarser threads carry it there.
   float even = textureLod(weave, vWeaveUv, 16.0).r;
-  float threads = mix(texture2D(weave, vWeaveUv).r, texture2D(weave, vWeaveUv * vec2(0.23, 0.31)).r, 0.6) / even;
-  float thread = clamp(0.5 + 1.3 * (threads - 1.0), 0.0, 1.5);
+  float threads = mix(texture2D(weave, vWeaveUv).r, texture2D(weave, vWeaveUv * vec2(0.23, 0.31)).r, 0.5) / even;
+  float thread = clamp(0.5 + (threads - 1.0), 0.0, 1.5);
   // Looking along a fold means looking through more cloth.
   float facing = max(abs(dot(view, normalize(vNormalWorld))), 0.2);
   float open = pow(through, (0.1 + 1.4 * thread) / facing);
