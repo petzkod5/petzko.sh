@@ -148,7 +148,7 @@ export function loadRoom(gl: WebGLRenderer, profile: Profile) {
     return target.texture
   }
 
-  const ready: Promise<LoadedRoom> = Promise.all([Promise.all(moduleNames.map(module)), reflections(), image('sky.avif', true)]).then(
+  const ready: Promise<LoadedRoom> = Promise.all([Promise.all(moduleNames().map(module)), reflections(), image('sky.avif', true)]).then(
     ([modules, reflections, sky]) => ({ modules, reflections, sky }),
   )
 

@@ -5,6 +5,7 @@
 //   npm run preview -- desk window    a quick look, to files git ignores
 import { spawn } from 'node:child_process'
 import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -32,7 +33,7 @@ if (unknown.length) throw new Error(`No such module: ${unknown.join(', ')}. Ther
 
 const quality = options.preview
   ? { samples: 64, supersample: 1, shrink: 2 }
-  : { samples: 192, supersample: 2, shrink: 1 }
+  : { samples: 512, supersample: 2, shrink: 1 }
 const output = path.join(site, options.preview ? 'preview' : 'assets')
 const work = path.join(cache, options.preview ? 'preview' : 'final')
 
@@ -100,11 +101,24 @@ async function runBlender() {
     stream.on('data', (chunk) => {
       log += chunk
       for (const line of String(chunk).split('\n')) if (line.startsWith('[room')) console.log(line.trimEnd())
+      if (/rendering on (?!CPU)/.test(chunk)) keepGpuBusy(child.pid)
     })
   }
   const code = await new Promise((resolve, reject) => child.once('error', reject).once('close', resolve))
   await writeFile(path.join(work, 'blender.log'), log)
   if (code !== 0) throw new Error(`Blender failed (${code}):\n${log.slice(-4000)}`)
+}
+
+/**
+ * The graphics card waits for one processor thread between steps. On a busy machine that thread
+ * hardly gets a turn, and a bake takes ten times as long.
+ */
+function keepGpuBusy(pid) {
+  try {
+    os.setPriority(pid, os.constants.priority.PRIORITY_ABOVE_NORMAL)
+  } catch {
+    // Not every system allows it.
+  }
 }
 
 async function printSizes() {

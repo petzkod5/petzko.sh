@@ -8,7 +8,9 @@ export BLENDER=/path/to/blender     # Blender 4.5 LTS; the committed files came 
 npm run build                       # download, build, bake, compress: everything
 ```
 
-Blender runs without a window and needs no add-ons; get it from [download.blender.org](https://download.blender.org/release/Blender4.5/). It uses the graphics card when it can (OptiX, CUDA, HIP, Metal, oneAPI) and the processor otherwise, which is much slower. Downloads and working files go to `room/.cache`, or to `ROOM_CACHE` if you set it. Allow half a gigabyte.
+Blender runs without a window and needs no add-ons; get it from [download.blender.org](https://download.blender.org/release/Blender4.5/). It uses the graphics card when it can (OptiX, CUDA, HIP, Metal, oneAPI) and the processor otherwise, which is much slower. Downloads and working files go to `room/.cache`, or to `ROOM_CACHE` if you set it. Allow half a gigabyte. On a Radeon RX 6900 XT, everything takes six minutes and a preview of everything about one.
+
+To see the room in the site itself, turn on the desk experience switch ([how](../deploy/README.md#the-desk-experience-switch)) and open `/?preview=room`.
 
 The finished files land in `../frontend/src/room/assets` and are committed. Everything else is ignored by git.
 
@@ -21,8 +23,9 @@ npm run shoot -- desk window        # named views
 npm run shoot -- "at=0,0,1.5&to=1,1.9,1&fov=40"
 ```
 
-- A preview goes to `../frontend/src/room/preview`, which git ignores and the dev server prefers over the committed files. Delete that folder to see the committed ones again.
-- `npm run shoot` uses the installed Chrome and prints where the pictures are. To look around by hand, run `npm run dev` in `../frontend` and open `/room.html`, which takes the same views and options. They are listed in `../frontend/src/room/dev.tsx`. That page is never part of the build.
+- A preview goes to `../frontend/src/room/preview`, which git ignores and the page below prefers over the committed files. Delete that folder to see the committed ones again.
+- To look around by hand, run `npm run dev` in `../frontend` and open `/room.html`. Its options are listed in `../frontend/src/room/dev.tsx`. It is never part of the build.
+- `npm run shoot` photographs that page with the installed Chrome and prints where the pictures are.
 - A preview is noisy and blotchy on thin parts. Judge shapes, colours and light from it, not fine detail.
 - Judge the look in the browser, never in a Blender render. Reflections and direct sun exist only in the browser.
 
@@ -76,7 +79,7 @@ Useful to know:
 - **Rendering is on demand.** Anything that animates has to call React Three Fiber's `invalidate`.
 - **Materials are shared by name.** Two modules may define the same material if every value matches.
 - **A hole or a black patch** usually means faces that point the wrong way.
-- **Dark lines** along an edge come from faces that continue behind other objects: what is hidden gets baked too, and bleeds into the visible part. End the face where it disappears.
+- **Dark lines or blotches** along an edge come from faces that continue behind other objects: what is hidden gets baked too, and bleeds into the visible part. End the face where it disappears. The bake also takes anything darker than a twentieth of the lightmap's median for hidden, and fills it in from its surroundings.
 - **Merge conflicts** in `assets/`: never merge these files by hand. Take either side, then rebuild the modules concerned.
 - **Rebuilds aren't byte-identical**, since bakes depend on the graphics card. Don't compare them by hash.
 

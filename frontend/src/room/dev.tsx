@@ -5,8 +5,14 @@
 //   ?set=exposure:0.8     try another number from scene.json; repeat for more
 import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { urls } from './files'
 import Room, { type View } from './Room'
 import scene from './scene.json'
+
+// Quick `npm run preview` builds win over the committed files. Here and not in files.ts, because
+// the bundler would copy them into a production build.
+const previews = import.meta.glob<string>('./preview/*/*', { query: '?url&no-inline', import: 'default', eager: true })
+for (const [path, url] of Object.entries(previews)) urls[path.replace('/preview/', '/assets/')] = url
 
 const views: Record<string, View> = {
   desk: { position: [-0.55, 0.25, 1.25], target: [0.45, 1.45, 0.72], fov: 40 },

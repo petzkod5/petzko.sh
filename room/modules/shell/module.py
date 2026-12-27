@@ -20,19 +20,20 @@ def build(kit, scene):
     kit.quads('floor', [[(a, c, 0), (b, c, 0), (b, d, 0), (a, d, 0)] for a, b, c, d in tiles], floor, density=0.9)
     kit.quads('ceiling', [[(a, c, top), (a, d, top), (b, d, top), (b, c, top)] for a, b, c, d in tiles], ceiling,
               density=0.6)
-    kit.quads('wall-desk', [[(x0, y1, 0), (px, y1, 0), (px, y1, top), (x0, y1, top)]], wall)
-    kit.quads('wall-left', [[(x0, y0, 0), (x0, y1, 0), (x0, y1, top), (x0, y0, top)]], wall, density=0.7)
+    low, behind = SKIRTING - 0.003, SLATS + 0.02
+    kit.quads('wall-desk', [[(x0, y1, low), (behind, y1, low), (behind, y1, top), (x0, y1, top)]], wall)
+    kit.quads('wall-left', [[(x0, y0, low), (x0, y1, low), (x0, y1, top), (x0, y0, top)]], wall, density=0.7)
     kit.quads('wall-back', [[(x1, y0, 0), (x0, y0, 0), (x0, y0, top), (x1, y0, top)]], wall, density=0.4)
 
-    ys, zs = (y0, wy0, wy1, py), (0, wz0, wz1, top)
+    ys, zs = (y0, wy0, wy1, py), (low, wz0, wz1, top)
     around = [(i, j) for i in range(3) for j in range(3) if (i, j) != (1, 1)]  # the middle is the window
     kit.quads('wall-window', [[(x1, ys[i + 1], zs[j]), (x1, ys[i], zs[j]), (x1, ys[i], zs[j + 1]),
                                (x1, ys[i + 1], zs[j + 1])] for i, j in around], wall)
-    kit.strip('pillar', [(px, y1 - PANEL), (px, py + 0.004), (px + 0.004, py), (x1, py)], 0, top, wall)
+    kit.strip('pillar', [(px, y1 - PANEL), (px, py + 0.004), (px + 0.004, py), (x1, py)], low, top, wall)
 
-    for name, low, high, hidden in (
+    for name, start, end, hidden in (
             ('desk', (x0, y1 - 0.013), (SLATS, y1), '+y'), ('left', (x0, y0), (x0 + 0.013, y1), '-x'),
             ('window', (x1 - 0.013, y0), (x1, py), '+x'), ('pillar-side', (px - 0.013, py), (px, y1 - PANEL), '+x'),
             ('pillar-front', (px - 0.013, py - 0.013), (x1, py), '+y')):
-        kit.box(f'skirting-{name}', (*low, 0), (*high, SKIRTING), paint, open=f'{hidden} -z', bevel=0.004,
+        kit.box(f'skirting-{name}', (*start, 0), (*end, SKIRTING), paint, open=f'{hidden} -z', bevel=0.004,
                 density=2)  # thin things need more pixels to come out clean

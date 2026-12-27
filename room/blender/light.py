@@ -134,7 +134,10 @@ class Light:
         sky = self._bake(obj, size * supersample, samples, 'DIRECT')
         self.sun.hide_render = False
         light = bounced + sky
-        clean = _denoise(_fill_gaps(light, light.any(-1)))
+        # What other things hide is almost black, and would bleed into the visible edge beside it.
+        brightness = light.max(-1)
+        seen = brightness > 0.05 * np.median(brightness[brightness > 0])
+        clean = _denoise(_fill_gaps(light, seen))
         return clean.reshape(size, supersample, size, supersample, 3).mean((1, 3))
 
     def _bake(self, obj, resolution, samples, part):
@@ -148,8 +151,7 @@ class Light:
         cycles = bpy.context.scene.cycles
         cycles.samples, cycles.use_adaptive_sampling, cycles.use_denoising = samples, False, False
         select([obj])
-        bpy.ops.object.bake(type='DIFFUSE', pass_filter={part}, uv_layer='Lightmap',
-                            margin=0)
+        bpy.ops.object.bake(type='DIFFUSE', pass_filter={part}, uv_layer='Lightmap', margin=0)
         pixels = _pixels(image)
         bpy.data.images.remove(image)
         return pixels
