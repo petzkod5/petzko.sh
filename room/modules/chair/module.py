@@ -107,7 +107,7 @@ def castor(add, i, at, heading):
         parts.append(add(f'wheel-{i}-{side}', round_axle([(q, side * d) for q, d in wheel], 22), 'black'))
     # The hood covers the upper back of the wheels.
     arcs = []
-    for t in np.linspace(math.radians(-14), math.radians(150), 10):
+    for t in np.linspace(math.radians(-14), math.radians(150), 19):
         ring = []
         for d, q in ((-0.0245, r - 0.006), (-0.0245, r + 0.003), (-0.021, r + 0.0062), (0.021, r + 0.0062), (0.0245, r + 0.003),
                      (0.0245, r - 0.006), (0.022, r - 0.006), (0.020, r + 0.003), (-0.020, r + 0.003), (-0.022, r - 0.006)):
@@ -319,15 +319,16 @@ def support(add):
     parts.append(add('spine', forms.sweep(spine, [forms.oval(w, d, 18, 3.4) for w, d in spine[:, 3:]], up=spine_up(spine),
                                           dome=0.006), 'white'))
     for side in (-1, 1):
-        near, normal = on_back(0.168 * side, 0.196)
-        target, inwards = on_back(0.192 * side, 0.206)
-        # They grow out of the spine, flat like a leaf spring, and bend outwards to the frame.
-        fork = forms.spline([(0.013 * side, -0.281, 0.520, 0.026, 0.020), (0.018 * side, -0.283, 0.565, 0.028, 0.020),
-                             (0.040 * side, -0.283, 0.612, 0.030, 0.018), (0.085 * side, -0.275, 0.655, 0.031, 0.016),
-                             (0.140 * side, -0.252, 0.692, 0.031, 0.015),
-                             (*(near - normal * 0.0165), 0.029, 0.013), (*(target - inwards * 0.0045), 0.024, 0.010)], 24)
-        parts.append(add(f'fork-{side}', forms.sweep(fork, [forms.oval(w, d, 14, 3.2) for w, d in fork[:, 3:]], up=(0, 1, 0),
-                                                     dome=0.005), 'white'))
+        # They grow out of the spine, flat like a leaf spring, bend outwards, and run into the frame like
+        # a branch into its trunk: turning along with it, then sinking in.
+        joined = [on_back(x * side, s) for x, s in ((0.163, 0.180), (0.183, 0.225), (0.198, 0.270), (0.208, 0.315))]
+        fork = forms.spline([(0.013 * side, -0.281, 0.520, 0.026, 0.020, 0), (0.018 * side, -0.283, 0.565, 0.028, 0.020, 0),
+                             (0.040 * side, -0.283, 0.612, 0.030, 0.018, 0), (0.085 * side, -0.275, 0.655, 0.031, 0.016, 0.1),
+                             *((*(at - normal * out), wide, deep, turned) for (at, normal), (out, wide, deep, turned) in zip(
+                                 joined, ((0.0190, 0.031, 0.016, 0.6), (0.0140, 0.030, 0.016, 1), (0.0095, 0.026, 0.014, 1),
+                                          (0.0060, 0.016, 0.008, 1))))], 34)
+        up = np.array([0, 1.0, 0]) + fork[:, 5:] * (joined[2][1] - np.array([0, 1.0, 0]))
+        parts.append(add(f'fork-{side}', forms.sweep(fork, [forms.oval(w, d, 14, 3.2) for w, d in fork[:, 3:5]], up=up), 'white'))
     # The bottom of the frame bolts to the spine.
     foot, normal = on_back(0.0, 0.018)
     parts.append(add('foot', forms.sweep([foot - normal * 0.010, foot - normal * 0.052], forms.oval(0.074, 0.026, 24, 3.4), dome=0.004),

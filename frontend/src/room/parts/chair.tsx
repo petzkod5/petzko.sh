@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react'
-import { DoubleSide, Mesh, MeshDepthMaterial, ShaderMaterial, type MeshStandardMaterial } from 'three'
+import { DoubleSide, Mesh, ShaderMaterial, type MeshStandardMaterial } from 'three'
 import { extend, shineThrough, swap } from '../extend'
 import type { PartProps } from '../Room'
 
@@ -33,7 +33,7 @@ export default function Chair({ module }: PartProps) {
       else {
         if (!done.has(material)) undo.push(material.name === 'chair-net' ? net(material) : occluded(material))
         done.add(material)
-        if (material.name === 'chair-net') undo.push(thinShadow(node))
+        if (material.name === 'chair-net') node.renderOrder = 1 // in front of the curtain, from anywhere in the room
       }
     })
     return () => undo.forEach((change) => change())
@@ -43,11 +43,17 @@ export default function Chair({ module }: PartProps) {
 
 /** The second UV set holds how open each vertex is to the room; see occlude() in forms.py. */
 function occluded(material: MeshStandardMaterial) {
-  return extend(material, 'open', (shader) => {
+  const cloth = !!material.map
+  return extend(material, cloth ? 'open cloth' : 'open', (shader) => {
+    if (cloth) {
+      shader.vertexShader = passOpen(shader.vertexShader)
+      shader.fragmentShader = dimByOpen(shader.fragmentShader)
+      return
+    }
     shader.vertexShader = `varying vec3 vSpot;\n${swap(
       passOpen(shader.vertexShader),
       '#include <begin_vertex>',
-      '#include <begin_vertex>\nvSpot = (modelMatrix * vec4(position, 1.0)).xyz - modelMatrix[3].xyz;',
+      '#include <begin_vertex>\nvSpot = position * length(modelMatrix[0].xyz);', // metres, and turns with the chair
     )}`
     // Hands, sleeves and dust: no plastic is equally shiny all over.
     const fragment = swap(
@@ -113,25 +119,6 @@ function net(material: MeshStandardMaterial) {
   return () => {
     undo()
     Object.assign(material, { transparent, depthWrite, side })
-  }
-}
-
-/** The mesh lets a good part of the sun through. The shadow's soft edge smooths out the pattern. */
-function thinShadow(mesh: Mesh) {
-  const depth = new MeshDepthMaterial({ side: DoubleSide })
-  depth.onBeforeCompile = (shader) => {
-    shader.fragmentShader = swap(
-      shader.fragmentShader,
-      'void main() {',
-      `void main() {
-        if (mod(floor(gl_FragCoord.x) + 2.0 * floor(gl_FragCoord.y), 5.0) < 2.0) discard;`,
-    )
-  }
-  mesh.customDepthMaterial = depth
-  mesh.renderOrder = 1 // in front of the curtain, from anywhere in the room
-  return () => {
-    mesh.customDepthMaterial = undefined
-    depth.dispose()
   }
 }
 

@@ -232,7 +232,8 @@ def occlude(targets, blockers, reach, samples=1024):
         shade.data.foreach_get('color', values)
         corners = np.empty(len(mesh.loops), np.int32)
         mesh.loops.foreach_get('vertex_index', corners)
-        open_ = np.round(np.clip(values.reshape(-1, 4)[corners, 0], 0, 1) * 63) / 63  # packs far smaller, looks the same
+        open_ = np.clip(_calm(mesh, values[::4]), 0, 1)[corners]
+        open_ = np.round(open_ * 127) / 127  # packs far smaller, looks the same
         mesh.uv_layers.new(name='Occlusion').data.foreach_set('uv', np.stack([open_, np.zeros_like(open_)], 1).ravel())
         mesh.color_attributes.remove(shade)
         mesh.uv_layers.active = mesh.uv_layers['UVMap']
@@ -240,3 +241,19 @@ def occlude(targets, blockers, reach, samples=1024):
     scene.world = world
     for obj, was in hidden.items():
         obj.hide_render = was
+
+
+def _calm(mesh, values, rounds=8):
+    """Average each vertex with the neighbours that are about as open. Takes out the bake's noise, which
+    looks like stains on pale cloth, but not the edges of real shadows."""
+    spots, ends = np.empty(len(mesh.vertices) * 3, np.float32), np.empty(len(mesh.edges) * 2, np.int32)
+    mesh.vertices.foreach_get('co', spots)
+    mesh.edges.foreach_get('vertices', ends)
+    # Where joined parts meet, each has its own vertex in the same spot.
+    spot = np.unique(np.round(spots.reshape(-1, 3), 5), axis=0, return_inverse=True)[1].ravel()
+    near, far = np.concatenate([spot[ends[::2]], spot[ends[1::2]]]), np.concatenate([spot[ends[1::2]], spot[ends[::2]]])
+    calm = np.bincount(spot, values) / np.bincount(spot)
+    for _ in range(rounds):
+        alike = np.exp(-((calm[near] - calm[far]) / 0.06) ** 2)
+        calm = (calm + np.bincount(near, alike * calm[far], len(calm))) / (1 + np.bincount(near, alike, len(calm)))
+    return calm[spot]
