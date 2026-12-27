@@ -1,4 +1,4 @@
-"""A flat woven rug with a darker border and a bound edge."""
+"""A flat woven rug with a slightly darker border and a bound edge. frontend/src/room/parts/rug.tsx weaves it."""
 import numpy as np
 
 import forms
@@ -7,12 +7,14 @@ LIGHTMAP = 512
 X0, X1, Y0, Y1 = -0.52, 1.76, -0.44, 1.17
 TOP = 0.0036  # under the desk's feet, which stand 4 mm up, and what the chair stands on
 BINDING, BORDER = 0.013, 0.115
+TILE = 0.6  # the width of the linen, which makes its threads 2.5 mm wide
 
 
 def build(kit, scene):
-    weave = dict(texture='flatweave', roughness=1, tile=0.44)
-    field = kit.material('rug', color=(0.70, 0.66, 0.61), **weave)
-    border = kit.material('rug-border', color=(0.46, 0.42, 0.38), **weave)
+    field = kit.material('rug', color=(0.36, 0.325, 0.29), roughness=1)
+    border = kit.material('rug-border', color=(0.315, 0.281, 0.248), roughness=1)
+    for woven in (field, border):
+        woven['texture'] = 'linen'  # for the browser only: these colours are what the weave averages to
     binding = kit.material('rug-binding', texture='upholstery', color=(0.42, 0.37, 0.32), roughness=1, tile=0.16)
 
     # Seen from the side: up the outer face, over the binding, down to the weave.
@@ -32,7 +34,7 @@ def build(kit, scene):
     for cx, cy, lift in ((X0, Y0, 0.0055), (X1, Y0, 0.0035)):
         z = z + lift * np.exp(-((x - cx) ** 2 + (y - cy) ** 2) / 0.09 ** 2)
     form = forms.grid(np.dstack([wander, z]), uv=np.dstack([x, y]))
-    rug = forms.place(kit, 'rug', form, field, tile=0.44, sharp=60)
+    rug = forms.place(kit, 'rug', form, field, tile=TILE, sharp=60)
 
     mesh = rug.data
     mesh.materials.append(border)
@@ -44,4 +46,4 @@ def build(kit, scene):
         face.material_index = 2 if distance < BINDING - 0.0005 else 1 if distance < BORDER - 0.003 else 0
         if face.material_index == 2:
             for loop in face.loop_indices:
-                uv[loop].uv *= 0.44 / 0.16
+                uv[loop].uv *= TILE / 0.16

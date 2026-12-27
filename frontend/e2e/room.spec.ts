@@ -52,7 +52,7 @@ test('the chair can roll and turn, and no module has lost its browser code', () 
   expect(nodes.map(({ name }: { name: string }) => name)).toEqual(expect.arrayContaining(['chair', 'chair-seat']))
 
   // Without these the room still opens, only looking wrong.
-  const parts = ['belts', 'carboy', 'chair', 'curtain', 'homelab', 'plants', 'poster', 'shelves']
+  const parts = ['belts', 'carboy', 'chair', 'curtain', 'homelab', 'plants', 'poster', 'rug', 'shelves']
   const missing = parts.filter((name) => !existsSync(path.join(import.meta.dirname, `../src/room/parts/${name}.tsx`)))
   expect(missing).toEqual([])
 })
