@@ -13,7 +13,7 @@ LIGHTMAP = 512
 CHANGES = True  # must leave no trace in the light on other things
 
 # Where the rack is; see ../belt-rack/module.py.
-CENTER, HEIGHT, BAY, ROD, OUT = -0.24, 1.43, 0.155, 0.009, 0.066
+CENTER, HEIGHT, BAY, ROD, OUT = -0.12, 1.43, 0.125, 0.009, 0.066
 WIDTH, THICK = 0.040, 0.0048
 BAR = (0.026, 0.126)  # the rank bar, measured from the belt's end
 

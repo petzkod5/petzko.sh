@@ -4,8 +4,8 @@ import math
 from curves import tube
 
 LIGHTMAP = 256
-CENTER, HEIGHT = -0.24, 1.43  # of the rod
-BAYS, BAY = 5, 0.155
+CENTER, HEIGHT = -0.12, 1.43  # of the rod
+BAYS, BAY = 5, 0.125
 ROD, OUT = 0.009, 0.066  # the rod's radius, and how far its middle is off the wall
 RAIL = 0.018
 ARM = 0.014

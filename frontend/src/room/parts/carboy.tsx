@@ -5,7 +5,7 @@ import type { PartProps } from '../Room'
 import scene from '../scene.json'
 
 // As in room/modules/carboy/module.py.
-const CENTER = fromBlender([1.6, 1.32, 0])
+const CENTER = fromBlender([1.49, 1.45, 0])
 const [RADIUS, FLOOR, LEVEL] = [0.136, 0.006, 0.3]
 
 const vec3 = (v: Vector3) => `vec3(${v.toArray().map((n) => n.toFixed(5)).join(', ')})`

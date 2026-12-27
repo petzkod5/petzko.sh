@@ -14,11 +14,13 @@
   "textures": {
     "butcher-block": {
       "size": 2048,
+      "part": [1, 0.5],
+      "fine": true,
       "color": {
         "from": "WoodFloor062/WoodFloor062_2K-JPG_Color.jpg",
         "modulate": {
-          "brightness": 1.65,
-          "saturation": 0.92,
+          "brightness": 1.5,
+          "saturation": 0.93,
           "hue": 11
         }
       },

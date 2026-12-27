@@ -11,11 +11,11 @@ TILE = 0.6  # the width of the linen, which makes its threads 2.5 mm wide
 
 
 def build(kit, scene):
-    field = kit.material('rug', color=(0.36, 0.325, 0.29), roughness=1)
-    border = kit.material('rug-border', color=(0.315, 0.281, 0.248), roughness=1)
+    field = kit.material('rug', color=(0.225, 0.202, 0.180), roughness=1)
+    border = kit.material('rug-border', color=(0.190, 0.168, 0.148), roughness=1)
     for woven in (field, border):
         woven['texture'] = 'linen'  # for the browser only: these colours are what the weave averages to
-    binding = kit.material('rug-binding', texture='upholstery', color=(0.42, 0.37, 0.32), roughness=1, tile=0.16)
+    binding = kit.material('rug-binding', texture='upholstery', color=(0.25, 0.22, 0.19), roughness=1, tile=0.16)
 
     # Seen from the side: up the outer face, over the binding, down to the weave.
     edge = [(0, 0.0002), (0.0008, 0.0024), (0.003, 0.0036), (0.0065, 0.0038), (0.010, 0.0037), (0.0125, 0.0031), (BINDING, TOP - 0.0006),

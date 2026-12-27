@@ -7,7 +7,7 @@ from mathutils import Matrix
 import forms
 
 LIGHTMAP = 1024
-LEFT = -1.29  # of the oak cube
+LEFT = -1.01  # of the oak cube
 SHELF = dict(x0=-0.25, x1=1.15, front=1.648, top=1.58, thick=0.046)
 
 COLOURS = dict(

@@ -42,6 +42,8 @@ export const beam = (() => {
 export const live = {
   /** The light that the computer's glass gives off, linear. Black when it is off. */
   screenGlow: { value: new Vector3() },
+  /** How often each spot looks for the edge of a sun shadow. Fewer leave it grainy. */
+  shadowSamples: { value: 16 },
   /** How much of the room's light reaches the floor under things that move; see contact.ts. */
   contactMap: { value: null as Texture | null },
   /** The middle (x, z) of the floor that map covers, and one over its width: 0 without a map. */
@@ -75,6 +77,7 @@ float throughWindow(vec3 point, vec3 towards) {
 // Shadows blur with the distance to whatever casts them, by as much as the window's edges do. Each
 // sample is compared with the plane of the surface, or in sun this low flat things shade themselves.
 const SOFT_SHADOW = /* glsl */ `
+uniform int shadowSamples;
 vec2 spoke(int i, float turn) {
   float angle = turn + 2.4 * float(i);
   return vec2(cos(angle), sin(angle));
@@ -89,20 +92,21 @@ float softShadow(sampler2D map, vec3 at, vec3 normal) {
   // Within one pixel of the map, a slanted surface already differs by this much.
   at.z -= 0.0005 + 0.75 * dot(abs(slope), 1.0 / vec2(textureSize(map, 0)));
   float found = 0.0, depth = 0.0;
-  for (int i = 0; i < 8; i++) {
+  int search = shadowSamples / 2;
+  for (int i = 0; i < search; i++) {
     // Closest together in the middle: most shadows blur much less than the widest ones.
-    vec2 off = pow(float(i) / 7.0, 1.5) * spoke(i, turn) * 0.06 / size.xy;
+    vec2 off = pow(float(i) / float(search - 1), 1.5) * spoke(i, turn) * 0.06 / size.xy;
     float hit = textureLod(map, at.xy + off, 0.0).r - dot(slope, off);
     if (hit < at.z) { found += 1.0; depth += hit; }
   }
   if (found == 0.0) return 1.0;
   vec2 blur = (0.004 + 0.013 * size.z * (at.z - depth / found)) / size.xy;
   float light = 0.0;
-  for (int i = 0; i < 16; i++) {
-    vec2 off = sqrt((float(i) + 0.5) / 16.0) * spoke(i, turn) * blur;
+  for (int i = 0; i < shadowSamples; i++) {
+    vec2 off = sqrt((float(i) + 0.5) / float(shadowSamples)) * spoke(i, turn) * blur;
     light += step(at.z, textureLod(map, at.xy + off, 0.0).r - dot(slope, off));
   }
-  return light / 16.0;
+  return light / float(shadowSamples);
 }
 `
 

@@ -31,6 +31,20 @@ export interface View {
   position: number[]
   target: number[]
   fov: number
+  /**
+   * The shape of window, width over height, that `fov` was chosen for. Narrower ones see more above
+   * and below, so that nothing at the sides is cut off. Wider ones see more at the sides, but an
+   * upright window always sees the same width.
+   */
+  aspect?: number
+}
+
+/** The vertical field of view that shows a view in a window of any shape. */
+export function fitFov({ fov, aspect }: View, width: number, height: number) {
+  if (!aspect || !width || !height) return fov
+  const taller = (aspect * height) / width
+  const half = Math.tan((fov * Math.PI) / 360) * (width < height ? taller : Math.max(1, taller))
+  return (Math.atan(half) * 360) / Math.PI
 }
 
 /** What a module's browser code in parts/ is given. */
@@ -350,15 +364,15 @@ function Camera({ view }: { view?: View }) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera
   const { width, height } = useThree((state) => state.size)
   const invalidate = useThree((state) => state.invalidate)
-  const { position, target, fov } = view ?? (width < height ? scene.cameras.portrait : scene.cameras.landscape)
+  const { position, target, fov, aspect }: View = view ?? (width < height ? scene.cameras.portrait : scene.cameras.landscape)
   useLayoutEffect(() => {
     camera.position.copy(fromBlender(position))
     camera.lookAt(fromBlender(target))
-    camera.fov = fov
+    camera.fov = fitFov({ position, target, fov, aspect }, width, height)
     camera.near = 0.05
     camera.far = 30
     camera.updateProjectionMatrix()
     invalidate()
-  }, [camera, position, target, fov, width, height, invalidate])
+  }, [camera, position, target, fov, aspect, width, height, invalidate])
   return null
 }
