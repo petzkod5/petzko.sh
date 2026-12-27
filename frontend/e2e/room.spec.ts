@@ -113,12 +113,13 @@ test.describe('switched on', () => {
     await page.goto(PREVIEW)
     await expectShown(page)
     const picture = await room(page).screenshot()
-    // The bare wall right of the belts would all be in the sun, but the computer shades the lower part.
-    const sunlit = await brightness(page, picture, [108, 71, 14, 9])
-    const shade = await brightness(page, picture, [100, 88, 8, 6])
+    // Two parts of the bare wall left of the poster. Without the sun they are equally bright, and
+    // without shadows both are in the sun, but the furniture shades the lower one.
+    const sunlit = await brightness(page, picture, [2, 84, 24, 10])
+    const shade = await brightness(page, picture, [2, 110, 24, 10])
     const window = await brightness(page, picture, [262, 20, 34, 26])
     expect(shade, 'the shade is not black').toBeGreaterThan(30)
-    expect(sunlit, 'the sun is clearly brighter than the shade').toBeGreaterThan(1.2 * shade)
+    expect(sunlit, 'the sun is clearly brighter than the shade').toBeGreaterThan(1.3 * shade)
     expect(window, 'the window is the brightest').toBeGreaterThan(sunlit)
   })
 
