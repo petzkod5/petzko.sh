@@ -285,6 +285,15 @@ function ScreenGlow({ power = 0, color = 'black' }: Partial<Screen>) {
 /** Draws as many pixels as the quality allows. */
 function Resolution({ quality, onChange }: { quality: Quality; onChange: (ratio: number) => void }) {
   const { width, height } = useThree((state) => state.size)
+  // It changes without a resize when the window moves to another screen.
+  const [screenRatio, setScreenRatio] = useState(window.devicePixelRatio)
+  useEffect(() => {
+    // This only tells when the ratio stops being the current one, so each needs its own.
+    const current = matchMedia(`(resolution: ${screenRatio}dppx)`)
+    const update = () => setScreenRatio(window.devicePixelRatio)
+    current.addEventListener('change', update)
+    return () => current.removeEventListener('change', update)
+  }, [screenRatio])
   const ratio = width && height ? pixelRatio(quality, width, height) : 1
   useLayoutEffect(() => onChange(ratio), [ratio])
   return null
