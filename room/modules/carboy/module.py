@@ -23,11 +23,8 @@ def build(kit, scene):
         points, faces, unwrap = turned(profile, CENTER, segments, wobble)
         return kit.mesh(name, points, faces, material, unwrap=unwrap, smooth=True, **options)
 
-    # The bottle: a rolled foot, faint ribs, round shoulders, a neck with a thick lip.
+    # The bottle: a rolled foot, smooth sides, round shoulders, a neck with a thick lip.
     outside = [(0, 0.012), (0.060, 0.010), (0.100, 0.002), (0.118, 0.0), (0.130, 0.006), (RADIUS, 0.022)]
-    for i in range(9):
-        z = 0.045 + i * 0.030
-        outside += [(RADIUS, z), (RADIUS - 0.0016, z + 0.006), (RADIUS - 0.0016, z + 0.009), (RADIUS, z + 0.015)]
     outside += [(RADIUS, 0.318)]
     outside += [(0.1365, 0.332), (0.131, 0.348), (0.121, 0.365), (0.106, 0.381), (0.088, 0.395), (0.069, 0.407),
                 (0.052, 0.418), (0.040, 0.429), (0.0325, 0.441), (0.0290, 0.455), (0.0280, 0.474), (0.0285, 0.480),

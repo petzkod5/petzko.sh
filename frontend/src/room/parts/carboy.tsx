@@ -35,16 +35,14 @@ float beerExit(vec3 point, vec3 ray) {
   return min(side, max(end, 0.0));
 }
 
-/** What is behind the bottle, as brightness and in soft shapes: dark floorboard seams, pale skirting, wall. */
+/** What is behind the bottle, as brightness and in two soft shapes: the floor, and the wall with its pale skirting. */
 float behind(vec3 point, vec3 ray) {
   float toWall = min(
     ray.x > 0.0 ? (${room.max[0].toFixed(3)} - point.x) / max(ray.x, 1e-3) : 9.0,
     ray.z < 0.0 ? (point.z + 1.62) / max(-ray.z, 1e-3) : 9.0);
   float height = point.y + ray.y * min(toWall, 1.5);
-  vec3 hit = point + ray * min(toWall, point.y / max(-ray.y, 1e-3));
-  float seam = exp(-pow((fract(hit.z / 0.14) - 0.5) * 6.0, 2.0));
   float wall = mix(1.5, 0.95, smoothstep(0.06, 0.13, height)) + 0.5 * smoothstep(0.3, 1.2, height);
-  return mix(0.85 - 0.65 * seam, wall, smoothstep(-0.03, 0.03, height));
+  return mix(0.6, wall, smoothstep(-0.03, 0.03, height));
 }
 
 vec3 beerLight(vec3 point, vec3 normal, vec3 baked) {
@@ -127,8 +125,8 @@ vec3 curtainedWindow(vec3 ray) {
   if (facing <= 0.0) return vec3(0.0);
   vec2 at = vec2(dot(ray, across), dot(ray, cross(across, towards))) / facing;
   vec2 pane = smoothstep(vec2(0.85, 0.75), vec2(0.15, 0.1), abs(at));
-  vec2 cross = 1.0 - 0.28 * exp(-at * at / 0.012);
-  return pane.x * pane.y * cross.x * cross.y * vec3(2.1, 1.35, 0.72);
+  vec2 bars = 1.0 - 0.28 * exp(-at * at / 0.012);
+  return pane.x * pane.y * bars.x * bars.y * vec3(2.1, 1.35, 0.72);
 }
 `
 
