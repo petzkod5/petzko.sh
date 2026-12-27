@@ -8,7 +8,7 @@ export BLENDER=/path/to/blender     # Blender 4.5 LTS; the committed files came 
 npm run build                       # download, build, bake, compress: everything
 ```
 
-Blender runs without a window and needs no add-ons; get it from [download.blender.org](https://download.blender.org/release/Blender4.5/). It uses the graphics card when it can (OptiX, CUDA, HIP, Metal, oneAPI) and the processor otherwise, which is much slower. Downloads and working files go to `room/.cache`, or to `ROOM_CACHE` if you set it. Several checkouts can share one `ROOM_CACHE` and build at the same time. Allow half a gigabyte. On a Radeon RX 6900 XT, everything takes six minutes and a preview of everything about one.
+Blender runs without a window and needs no add-ons; get it from [download.blender.org](https://download.blender.org/release/Blender4.5/). It uses the graphics card when it can (OptiX, CUDA, HIP, Metal, oneAPI) and the processor otherwise, which is much slower. Downloads and working files go to `room/.cache`, or to `ROOM_CACHE` if you set it. Several checkouts can share one `ROOM_CACHE` and build at the same time. Allow half a gigabyte. On a Radeon RX 6900 XT, everything takes 18 minutes and a preview of everything about one.
 
 To see the room in the site itself, turn on the desk experience switch ([how](../deploy/README.md#the-desk-experience-switch)) and open `/?preview=room`.
 
