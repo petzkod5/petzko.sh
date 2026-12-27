@@ -36,10 +36,12 @@ npm run shoot -- "at=0,0,1.5&to=1,1.9,1&fov=40"
 | `modules/<name>/module.py` | One group of objects |
 | `modules/<name>/sources.json` | The files it downloads and the textures made from them |
 | `blender/kit.py` | The shapes and materials that modules are made of |
+| `blender/curves.py` | Shapes for `kit.mesh` that are turned, bent or swept |
 | `blender/light.py` | The sky, the sun and the bakes |
 | `lib/` | Downloads, textures, compression |
 | `../frontend/src/room/scene.json` | Numbers Blender and the browser share: sun, sky, window, cameras |
 | `../frontend/src/room/parts/<name>.tsx` | Optional browser code for a module |
+| `../frontend/src/room/poster.avif` | The picture in the poster's frame |
 
 Every module is built each time, because each one shades and colours the others. Only the modules you name are baked and written. Each has its own files:
 
@@ -51,6 +53,29 @@ Every module is built each time, because each one shades and colours the others.
 | `{desktop,phone}/{probe,sky}.avif` | The room as seen in reflections, and the view outside. The pseudo-module `environment` |
 
 Lightmaps hold indirect light and shadow only. Direct sun is added live, so that it can fall on things that move. In Blender's axes, in metres, Z is up, +Y is the desk wall and +X is the window.
+
+## Changing the poster
+
+The picture is a file of its own. Nothing else holds a copy of it, and the light baked around it assumes a neutral gray. So neither Blender nor a build of the room is needed:
+
+```sh
+npm run poster -- path/to/picture.jpg
+```
+
+This crops the middle of the picture to a one-sheet's 27 by 40, makes it 675 by 1000 pixels and replaces `../frontend/src/room/poster.avif`. Replacing that file by hand works too, but then the picture must already be 27 by 40, or it will look stretched. Then correct the notice in [`../ASSETS.md`](../ASSETS.md#the-poster), and look at it with `npm run shoot`.
+
+## Changing the belts
+
+`../frontend/src/room/belts.ts` lists the jiu-jitsu belts on the rack, from left to right, each with its rank and its stripes:
+
+```ts
+export const belts: Rack = [
+  { rank: 'white', stripes: 0 },
+  { rank: 'blue', stripes: 0 },
+]
+```
+
+The ranks are white, blue, purple, brown and black, with 0 to 4 stripes. The rack holds five belts; places without one stay empty. For a new stripe, change the number. For a promotion, add a line. Neither Blender nor a build of the room is needed. A rank or a number of stripes that doesn't exist stops the site's build, and on the dev server the room fails with a message that names the mistake.
 
 ## Adding a module
 
@@ -80,6 +105,8 @@ Useful to know:
 - **Things that move** take `baked=False`. They are exported as separate objects under their own name, lit live, and leave no shadow in the lightmaps.
 - **Behaviour** goes in `parts/<name>.tsx`, a component that gets the loaded module. `curtain.tsx` replaces a material this way.
 - **Rendering is on demand.** Anything that animates has to call React Three Fiber's `invalidate`.
+- **Things that the browser hides or recolours** go in a module of their own with `CHANGES = True`. They get a lightmap like anything else, but leave no shadow and no colour in those of other modules. `belts` does this.
+- **A picture that isn't a texture**: a material with `material['picture'] = 'file.avif'` shows that file from `../frontend/src/room`, as the poster does.
 - **Materials are shared by name.** Two modules may define the same material if every value matches.
 - **A hole or a black patch** usually means faces that point the wrong way.
 - **Dark lines or blotches** along an edge come from faces that continue behind other objects: what is hidden gets baked too, and bleeds into the visible part. End the face where it disappears. The bake also takes anything darker than a twentieth of the lightmap's median for hidden, and fills it in from its surroundings.

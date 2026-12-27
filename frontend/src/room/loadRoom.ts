@@ -1,6 +1,7 @@
 import {
   EquirectangularReflectionMapping,
   LinearFilter,
+  LinearMipmapLinearFilter,
   LoadingManager,
   type Material,
   Mesh,
@@ -35,6 +36,13 @@ export interface LoadedRoom {
 }
 
 type Slot = 'color' | 'normal' | 'roughness'
+
+/** What a module's material may ask for: a shared texture, or a picture file of its own. */
+interface Extras {
+  texture?: string
+  normalScale?: number
+  picture?: string
+}
 
 /**
  * Load every file of the room. Nothing is cached between calls: each load owns what it creates,
@@ -122,7 +130,15 @@ export function loadRoom(gl: WebGLRenderer, profile: Profile) {
     await Promise.all(
       [...still.values(), ...loose.values()].map(async (material, index) => {
         lightMaterial(material, index < still.size ? map : undefined, range)
-        const { texture: name, normalScale } = material.userData as { texture?: string; normalScale?: number }
+        const { texture: name, normalScale, picture } = material.userData as Extras
+        if (picture) {
+          const map = await image(picture, false)
+          map.generateMipmaps = true // it is mostly seen from far away
+          map.minFilter = LinearMipmapLinearFilter
+          map.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy())
+          material.map = map
+          material.color.set(1, 1, 1) // the bake used a plain color in its place
+        }
         if (!name) return
         const [color, normal, roughness] = await Promise.all([
           texture(name, 'color'),

@@ -5,6 +5,7 @@
   "scripts": {
     "build": "node build.mjs",
     "preview": "node build.mjs --preview",
+    "poster": "node poster.mjs",
     "shoot": "node shoot.mjs"
   },
   "devDependencies": {

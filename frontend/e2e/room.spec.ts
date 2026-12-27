@@ -24,20 +24,21 @@ function recordFiles(page: Page) {
   return files
 }
 
-/** The page loaded the whole room, and `profile`'s version of everything but the shared models. */
+/** The page loaded the whole room: `profile`'s version of everything but the shared models and poster. */
 async function expectFilesOf(profile: 'desktop' | 'phone', page: Page, files: string[]) {
   const assets = path.join(import.meta.dirname, '../src/room/assets')
   const loaded = await Promise.all(
     files.map(async (file) => {
       const [, name, extension] = /([^/]+)-[\w-]{8}\.(glb|ktx2|avif)$/.exec(file) ?? []
       if (!name) return []
-      const source = `${extension === 'glb' ? 'desktop' : profile}/${name}.${extension}`
+      const folder = extension === 'glb' ? 'desktop' : profile
+      const source = name === 'poster' && extension === 'avif' ? '../poster.avif' : `${folder}/${name}.${extension}`
       const body = await (await page.request.get(file)).body()
       expect(body.equals(readFileSync(path.join(assets, source))), `${file} is ${source}`).toBe(true)
       return [`${name}.${extension}`]
     }),
   )
-  expect(loaded.flat().sort()).toEqual(readdirSync(path.join(assets, 'desktop')).sort())
+  expect(loaded.flat().sort()).toEqual([...readdirSync(path.join(assets, 'desktop')), 'poster.avif'].sort())
 }
 
 const only3D = (files: string[]) => files.filter((file) => /\.(glb|ktx2|avif|wasm)$/.test(file))
