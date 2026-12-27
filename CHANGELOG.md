@@ -1,3 +1,10 @@
+# [1.30.0](https://github.com/petzkod5/petzko.sh/compare/v1.29.0...v1.30.0) (2026-12-27)
+
+
+### Features
+
+* furnish the room with a chair, plants, shelves, a rug and a radiator ([#73](https://github.com/petzkod5/petzko.sh/issues/73)) ([c63ebc5](https://github.com/petzkod5/petzko.sh/commit/c63ebc5f54cec66161d86abaea9b353a69efc48b))
+
 # [1.29.0](https://github.com/petzkod5/petzko.sh/compare/v1.28.0...v1.29.0) (2026-12-27)
 
 
